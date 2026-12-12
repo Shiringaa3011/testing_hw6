@@ -410,6 +410,111 @@ src\ru\hse\Account.py:70:5: CCR001 Cognitive complexity is too high (9 > 7)
 src\ru\hse\OperationResponse.py:53:5: CCR001 Cognitive complexity is too high (8 > 7) # будет исправлено позднее
 ```
 
+* Причина: методы `withdraw`, `deposit` и `get_balance` класса `Account` разбирали код ответа сервера длинной цепочкой `if/elif` с вложенной проверкой `isinstance(response.body, float)` внутри веток. Каждая ветка и каждый уровень вложенности увеличивают когнитивную сложность, в сумме получилось 11, 8 и 9 при пороге 7. Замечание `CCR001` для `OperationResponse.py` (8 > 7) относится к другому файлу и будет разобрано в отдельном пункте.
+* Исправление:
+```
+diff --git a/src/ru/hse/Account.py b/src/ru/hse/Account.py
+index bb8e2ab..5fbc48f 100644
+--- a/src/ru/hse/Account.py
++++ b/src/ru/hse/Account.py
+@@ -30,19 +30,18 @@ class Account:
+             return OperationResponse.NOT_LOGGED_RESPONSE
+ 
+         response = self.storage.withdraw(self.login, self.active_session, amount)
+-        if response.code == OperationResponse.CONNECTION_ERROR:
+-            return OperationResponse.CONNECTION_ERROR_RESPONSE
+-        elif response.code == OperationResponse.INCORRECT_SESSION:
+-            return OperationResponse.INCORRECT_SESSION_RESPONSE
+-        elif response.code == OperationResponse.NOT_LOGGED:
+-            return OperationResponse.NOT_LOGGED_RESPONSE
+-        elif response.code == OperationResponse.NO_MONEY:
+-            if isinstance(response.body, float):
++        match response.code:
++            case OperationResponse.CONNECTION_ERROR:
++                return OperationResponse.CONNECTION_ERROR_RESPONSE
++            case OperationResponse.INCORRECT_SESSION:
++                return OperationResponse.INCORRECT_SESSION_RESPONSE
++            case OperationResponse.NOT_LOGGED:
++                return OperationResponse.NOT_LOGGED_RESPONSE
++            case OperationResponse.NO_MONEY if isinstance(response.body, float):
+                 return OperationResponse(OperationResponse.NO_MONEY, response.body)
+-        elif response.code == OperationResponse.UNDEFINED_ERROR:
+-            return response
+-        elif response.code == OperationResponse.SUCCEED:
+-            if isinstance(response.body, float):
++            case OperationResponse.UNDEFINED_ERROR:
++                return response
++            case OperationResponse.SUCCEED if isinstance(response.body, float):
+                 return OperationResponse(OperationResponse.SUCCEED, response.body)
+ 
+         return OperationResponse(OperationResponse.INCORRECT_RESPONSE, response)
+@@ -54,15 +53,14 @@ class Account:
+             return OperationResponse.NOT_LOGGED_RESPONSE
+ 
+         response = self.storage.deposit(self.login, self.active_session, amount)
+-        if response.code == OperationResponse.CONNECTION_ERROR:
+-            return OperationResponse.CONNECTION_ERROR_RESPONSE
+-        elif response.code == OperationResponse.NOT_LOGGED:
+-            return OperationResponse.NOT_LOGGED_RESPONSE
+-            return 42
+-        elif response.code == OperationResponse.UNDEFINED_ERROR:
+-            return response
+-        elif response.code == OperationResponse.SUCCEED:
+-            if isinstance(response.body, float):
++        match response.code:
++            case OperationResponse.CONNECTION_ERROR:
++                return OperationResponse.CONNECTION_ERROR_RESPONSE
++            case OperationResponse.NOT_LOGGED:
++                return OperationResponse.NOT_LOGGED_RESPONSE
++            case OperationResponse.UNDEFINED_ERROR:
++                return response
++            case OperationResponse.SUCCEED if isinstance(response.body, float):
+                 return OperationResponse(OperationResponse.SUCCEED, response.body)
+ 
+         return OperationResponse(OperationResponse.INCORRECT_RESPONSE, response)
+@@ -74,16 +72,16 @@ class Account:
+             return OperationResponse.NOT_LOGGED_RESPONSE
+ 
+         response = self.storage.get_balance(self.login, self.active_session)
+-        if response.code == OperationResponse.CONNECTION_ERROR:
+-            return OperationResponse.CONNECTION_ERROR_RESPONSE
+-        elif response.code == OperationResponse.NOT_LOGGED:
+-            return OperationResponse.NOT_LOGGED_RESPONSE
+-        elif response.code == OperationResponse.INCORRECT_SESSION:
+-            return OperationResponse(OperationResponse.INCORRECT_SESSION)
+-        elif response.code == OperationResponse.UNDEFINED_ERROR:
+-            return response
+-        elif response.code == OperationResponse.SUCCEED:
+-            if isinstance(response.body, float):
++        match response.code:
++            case OperationResponse.CONNECTION_ERROR:
++                return OperationResponse.CONNECTION_ERROR_RESPONSE
++            case OperationResponse.NOT_LOGGED:
++                return OperationResponse.NOT_LOGGED_RESPONSE
++            case OperationResponse.INCORRECT_SESSION:
++                return OperationResponse(OperationResponse.INCORRECT_SESSION)
++            case OperationResponse.UNDEFINED_ERROR:
++                return response
++            case OperationResponse.SUCCEED if isinstance(response.body, float):
+                 return OperationResponse(OperationResponse.SUCCEED, response.body)
+ 
+         return OperationResponse(OperationResponse.INCORRECT_RESPONSE, response)
+```
+
+* Влияние на функциональность: поведение не меняется. Цепочки `if/elif`, сравнивающие `response.code` с константами, заменены на `match` с теми же константами (образцы записаны через имя класса с точкой, то есть это сравнение по значению, а не захват переменной). Вложенные проверки `isinstance(response.body, float)` перенесены в охранные условия `case ... if ...`. Если условие ложно, `match` переходит к следующей ветке и, не найдя подходящей, выходит на финальный `return OperationResponse(INCORRECT_RESPONSE, response)`, как и раньше, когда вложенный `if` не срабатывал. Порядок веток сохранён. В `deposit` удалена недостижимая строка `return 42` (стояла после `return` и не могла выполниться; её же помечал vulture как `unreachable code`), на результат это не влияет. `match` требует Python 3.10+, в проекте используется 3.12 и выше. Тесты `pytest` проходят в том же количестве, что и до рефакторинга: (71 passed in 8.57s).
+
+* Результат:
+```
+src\ru\hse\OperationResponse.py:53:5: CCR001 Cognitive complexity is too high (8 > 7)
+```
+
+### 8. Когнитивная сложность `OperationResponse.py`
+
+* До:
+```
+src\ru\hse\OperationResponse.py:53:5: CCR001 Cognitive complexity is too high (8 > 7)
+```
+
 * Причина:
 * Исправление:
 ```
@@ -419,10 +524,11 @@ src\ru\hse\OperationResponse.py:53:5: CCR001 Cognitive complexity is too high (8
 * Влияние на функциональность:
 * Результат:
 ```
-src\ru\hse\OperationResponse.py:53:5: CCR001 Cognitive complexity is too high (8 > 7)
+$ flake8 src --select=CCR001 --max-cognitive-complexity=7
+(вывод пуст: замечаний нет)
+$ echo $?
+0
 ```
-
-
 
 
 
