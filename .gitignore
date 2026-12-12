@@ -8,3 +8,10 @@ __pycache__/
 .pyrefly/
 .mypy_cache/
 .ruff_cache/
+server/*.lck
+server/*.log
+server/*.script
+server/*.properties
+server/*.tmp
+server/*.data
+server/*.backup
