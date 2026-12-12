@@ -10,6 +10,11 @@ report/retort.md   # аналитичский отчёт (вы находите�
 
 ## Исправления
 
+### Обзор
+
+* 1 - обнаружено на `pytest --collect-only`
+* 2-6 - обнаружено на `flake8`
+
 ### 1. IndentationError в AccountManager.py:117 (шаг: pytest, black, flake8 E999)
 
 * Симптом (до): вывод pytest --collect-only 
@@ -394,6 +399,32 @@ $ flake8 src --extend-ignore=CCR001
 $ echo $?
 0
 ```
+
+### 7. Когнитивная сложность `Account.py`
+
+* До:
+```
+src\ru\hse\Account.py:26:5: CCR001 Cognitive complexity is too high (11 > 7)
+src\ru\hse\Account.py:50:5: CCR001 Cognitive complexity is too high (8 > 7)
+src\ru\hse\Account.py:70:5: CCR001 Cognitive complexity is too high (9 > 7)
+src\ru\hse\OperationResponse.py:53:5: CCR001 Cognitive complexity is too high (8 > 7) # будет исправлено позднее
+```
+
+* Причина:
+* Исправление:
+```
+
+```
+
+* Влияние на функциональность:
+* Результат:
+```
+src\ru\hse\OperationResponse.py:53:5: CCR001 Cognitive complexity is too high (8 > 7)
+```
+
+
+
+
 
 ---
 
