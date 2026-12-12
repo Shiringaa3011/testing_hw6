@@ -369,13 +369,30 @@ src\ru\hse\client\ApiClient.py:24:16: F821 undefined name 'timeout'
 * Причина: в методе `withdraw` после успешного запроса оставлен блок `if timeout == -999: import time; time.sleep("5")`. Переменная `timeout` нигде не объявлена (flake8 `F821`), а `time.sleep` получает строку вместо числа. Похоже на оставленную отладочную вставку. Ошибка не проявлялась явно: `NameError` перехватывался общим `except Exception`, и метод возвращал `UNDEFINED_ERROR` вместо разбора ответа сервера, то есть блок ломал основной путь выполнения.
 * Исправление:
 ```
-
+diff --git a/src/ru/hse/client/ApiClient.py b/src/ru/hse/client/ApiClient.py
+index f36bf5f..a851339 100644
+--- a/src/ru/hse/client/ApiClient.py
++++ b/src/ru/hse/client/ApiClient.py
+@@ -21,10 +21,6 @@ class ApiClient(IAccountDataSource, IAuthorizationSource):
+                 headers=headers,
+             )
+             response.raise_for_status()
+-            if timeout == -999:
+-                import time
+-
+-                time.sleep("5")
+             return OperationResponse.from_string(response.text)
+         except requests.ConnectionError as ce:
+             return OperationResponse(OperationResponse.CONNECTION_ERROR, str(ce))
 ```
 
-* Влияние на функциональность:
+* Влияние на функциональность: блок удалён целиком. Значение `-999` не используется ни в `src`, ни в `tests`, а параметра `timeout` у метода нет, поэтому публичное поведение не меняется. Для успешного запроса метод теперь возвращает `OperationResponse.from_string(response.text)`, как и задумано. Новых параметров не добавлялось.
 * Результат:
 ```
-
+$ flake8 src --extend-ignore=CCR001
+(вывод пуст: замечаний нет)
+$ echo $?
+0
 ```
 
 ---
