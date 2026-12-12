@@ -235,14 +235,99 @@ src\ru\hse\client\ApiClient.py:27:16: F821 undefined name 'timeout' # будет
 
 * Причина: пакеты импортированы, но не используются
 * Исправление: удаление лишних импортов
-
+```
+diff --git a/src/ru/hse/Account.py b/src/ru/hse/Account.py
+index b0685ea..c540525 100644
+--- a/src/ru/hse/Account.py
++++ b/src/ru/hse/Account.py
+@@ -1,4 +1,3 @@
+-import string
+ from typing import Optional
+ 
+ from ru.hse.IAccountDataSource import IAccountDataSource
+diff --git a/src/ru/hse/OperationResponse.py b/src/ru/hse/OperationResponse.py
+index 80d2200..f0b871a 100644
+--- a/src/ru/hse/OperationResponse.py
++++ b/src/ru/hse/OperationResponse.py
+@@ -1,13 +1,10 @@
+ import base64
+ import pickle
+-from typing import Any, Optional, Union
++from typing import Any
+ 
+-import javaobj
+ from javaobj import load
+ from io import BytesIO
+ 
+-from javaobj.v2.transformers import JavaInt
+-
+ 
+ class OperationResponse:
+     # Константы кодов
+diff --git a/src/ru/hse/client/AccountManager.py b/src/ru/hse/client/AccountManager.py
+index 0fc648c..2af3fc2 100644
+--- a/src/ru/hse/client/AccountManager.py
++++ b/src/ru/hse/client/AccountManager.py
+@@ -1,9 +1,4 @@
+-import atexit
+-import threading
+ from threading import Lock
+-import collections
+-from typing import Dict
+-
+ 
+ from ru.hse.Account import Account
+ from ru.hse.IAccountDataSource import IAccountDataSource
+diff --git a/src/ru/hse/client/ApiClient.py b/src/ru/hse/client/ApiClient.py
+index d874159..f36bf5f 100644
+--- a/src/ru/hse/client/ApiClient.py
++++ b/src/ru/hse/client/ApiClient.py
+@@ -1,6 +1,3 @@
+-from contextlib import closing
+-from urllib.parse import urlencode
+-
+ import subprocess
+ import requests
+ 
+```
 * Влияние на функциональность: нет
 * Результат (после):
 ```
-
+src\ru\hse\Account.py:14:13: F821 undefined name 'random'
+src\ru\hse\client\AccountManager.py:9:1: F811 redefinition of unused 'Lock' from line 1
+src\ru\hse\client\ApiClient.py:24:16: F821 undefined name 'timeout'
 ```
 
+### 4. Отсутствие необходимых импортов
 
+* До:
+```
+src\ru\hse\Account.py:14:13: F821 undefined name 'random'
+src\ru\hse\client\AccountManager.py:9:1: F811 redefinition of unused 'Lock' from line 1 # будет исправлено позже
+src\ru\hse\client\ApiClient.py:24:16: F821 undefined name 'timeout' # будет исправлено позже
+```
+
+* Причина: отсутствуют необходимые импорты
+* Исправление:
+```
+diff --git a/src/ru/hse/Account.py b/src/ru/hse/Account.py
+index c540525..bb8e2ab 100644
+--- a/src/ru/hse/Account.py
++++ b/src/ru/hse/Account.py
+@@ -1,3 +1,5 @@
++import random
++
+ from typing import Optional
+ 
+ from ru.hse.IAccountDataSource import IAccountDataSource
+```
+
+* Влияние на функциональность: нет
+* Результат:
+```
+src\ru\hse\client\AccountManager.py:9:1: F811 redefinition of unused 'Lock' from line 1
+src\ru\hse\client\ApiClient.py:24:16: F821 undefined name 'timeout'
+```
 
 ---
 
