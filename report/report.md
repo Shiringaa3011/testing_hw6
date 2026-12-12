@@ -148,7 +148,7 @@ tests/ru/hse/client/TestServerlessClientIntegrationData.py::TestServerlessClient
 ```
 
 
-2. Конфигурация .flake8: лимит длины строки 88 и отключение E203, W503.
+### 2. Конфигурация .flake8: лимит длины строки 88 и отключение E203, W503.
 
 * flake8 по умолчанию использует лимит 79 символов (PEP 8), а black, шаг 1 цепочки, форматирует код под 88. Без согласования инструменты противоречат друг другу: black переносит строки на 88, flake8 сообщает E501, и исправить это нельзя, не нарушая одного из них. Поэтому задано max-line-length = 88. Это не отключение правила: E501 продолжает работать, меняется только порог, совпадающий с black.
 * E203 (пробел перед :) black ставит в срезах со сложными выражениями (x[a + 1 :]), а pycodestyle считает это ошибкой; это документированный конфликт, и в самой документации black рекомендуется отключать E203. W503 отключён по той же причине: black переносит строку перед бинарным оператором.
@@ -211,3 +211,57 @@ src\ru\hse\client\Client.py:11:80: E501 line too long (83 > 79 characters)
 
 
 * Почему не 79: потребовалось бы добавить pyproject.toml с line-length = 79 для black и переформатировать код, что увеличивает число правок без выгоды для качества.
+
+### 3. Неиспользуемые импорты
+
+* До:
+```
+flake8 src --extend-ignore=CCR001
+src\ru\hse\Account.py:1:1: F401 'string' imported but unused
+src\ru\hse\Account.py:15:13: F821 undefined name 'random' # будет исправлено далее
+src\ru\hse\OperationResponse.py:3:1: F401 'typing.Optional' imported but unused
+src\ru\hse\OperationResponse.py:3:1: F401 'typing.Union' imported but unused
+src\ru\hse\OperationResponse.py:5:1: F401 'javaobj' imported but unused
+src\ru\hse\OperationResponse.py:9:1: F401 'javaobj.v2.transformers.JavaInt' imported but unused
+src\ru\hse\client\AccountManager.py:1:1: F401 'atexit' imported but unused
+src\ru\hse\client\AccountManager.py:2:1: F401 'threading' imported but unused
+src\ru\hse\client\AccountManager.py:4:1: F401 'collections' imported but unused
+src\ru\hse\client\AccountManager.py:5:1: F401 'typing.Dict' imported but unused
+src\ru\hse\client\AccountManager.py:14:1: F811 redefinition of unused 'Lock' from line 3 # будет исправлено далее
+src\ru\hse\client\ApiClient.py:1:1: F401 'contextlib.closing' imported but unused
+src\ru\hse\client\ApiClient.py:2:1: F401 'urllib.parse.urlencode' imported but unused
+src\ru\hse\client\ApiClient.py:27:16: F821 undefined name 'timeout' # будет исправлено далее
+```
+
+* Причина: пакеты импортированы, но не используются
+* Исправление: удаление лишних импортов
+
+* Влияние на функциональность: нет
+* Результат (после):
+```
+
+```
+
+
+
+---
+
+
+### 
+
+* До:
+```
+
+```
+
+* Причина:
+* Исправление:
+```
+
+```
+
+* Влияние на функциональность:
+* Результат:
+```
+
+```
