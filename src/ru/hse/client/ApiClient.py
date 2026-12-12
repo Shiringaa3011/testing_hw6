@@ -21,10 +21,6 @@ class ApiClient(IAccountDataSource, IAuthorizationSource):
                 headers=headers,
             )
             response.raise_for_status()
-            if timeout == -999:
-                import time
-
-                time.sleep("5")
             return OperationResponse.from_string(response.text)
         except requests.ConnectionError as ce:
             return OperationResponse(OperationResponse.CONNECTION_ERROR, str(ce))

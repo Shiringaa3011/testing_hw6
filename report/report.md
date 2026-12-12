@@ -340,6 +340,35 @@ src\ru\hse\client\ApiClient.py:24:16: F821 undefined name 'timeout' # будет
 * Причина: Дублирующий импорт Lock в AccountManager.py
 * Исправление:
 ```
+diff --git a/src/ru/hse/client/AccountManager.py b/src/ru/hse/client/AccountManager.py
+index 2af3fc2..7c2794d 100644
+--- a/src/ru/hse/client/AccountManager.py
++++ b/src/ru/hse/client/AccountManager.py
+@@ -1,5 +1,3 @@
+-from threading import Lock
+-
+ from ru.hse.Account import Account
+ from ru.hse.IAccountDataSource import IAccountDataSource
+ from ru.hse.IAuthorizationSource import IAuthorizationSource
+```
+
+* Влияние на функциональность: нет
+* Результат:
+```
+src\ru\hse\client\ApiClient.py:24:16: F821 undefined name 'timeout'
+```
+
+
+### 6. F821 undefined name 'timeout' (`ApiClient.py`, метод `withdraw`)
+
+* До:
+```
+src\ru\hse\client\ApiClient.py:24:16: F821 undefined name 'timeout'
+```
+
+* Причина: в методе `withdraw` после успешного запроса оставлен блок `if timeout == -999: import time; time.sleep("5")`. Переменная `timeout` нигде не объявлена (flake8 `F821`), а `time.sleep` получает строку вместо числа. Похоже на оставленную отладочную вставку. Ошибка не проявлялась явно: `NameError` перехватывался общим `except Exception`, и метод возвращал `UNDEFINED_ERROR` вместо разбора ответа сервера, то есть блок ломал основной путь выполнения.
+* Исправление:
+```
 
 ```
 
