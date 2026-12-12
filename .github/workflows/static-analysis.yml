@@ -1,0 +1,82 @@
+name: static-analysis
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r requirements-dev.txt
+          mkdir -p report
+
+      - name: 1. black
+        id: black
+        if: always()
+        run: black --check --diff src 2>&1 | tee report/01-black.txt
+
+      - name: 2. flake8
+        id: flake8
+        if: always()
+        run: flake8 src --extend-ignore=CCR001 2>&1 | tee report/02-flake8.txt
+
+      - name: 3. cognitive complexity
+        id: cognitive
+        if: always()
+        run: flake8 src --select=CCR001 --max-cognitive-complexity=7 2>&1 | tee report/03-cognitive.txt
+
+      - name: 4. pyrefly
+        id: pyrefly
+        if: always()
+        run: pyrefly check 2>&1 | tee report/04-pyrefly.txt
+
+      - name: 5. vulture
+        id: vulture
+        if: always()
+        run: vulture src 2>&1 | tee report/05-vulture.txt
+
+      - name: 6. bandit
+        id: bandit
+        if: always()
+        run: bandit -r src 2>&1 | tee report/06-bandit.txt
+
+      - name: 7. pytest
+        id: pytest
+        if: always()
+        run: python -m pytest -q 2>&1 | tee report/07-pytest.txt
+
+      - name: Build markdown report
+        if: always()
+        env:
+          OUTCOMES: >-
+            01-black=${{ steps.black.outcome }},
+            02-flake8=${{ steps.flake8.outcome }},
+            03-cognitive=${{ steps.cognitive.outcome }},
+            04-pyrefly=${{ steps.pyrefly.outcome }},
+            05-vulture=${{ steps.vulture.outcome }},
+            06-bandit=${{ steps.bandit.outcome }},
+            07-pytest=${{ steps.pytest.outcome }}
+        run: python ci/build_report.py report report/report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: static-analysis-report
+          path: report/
