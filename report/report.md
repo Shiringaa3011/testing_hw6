@@ -329,6 +329,26 @@ src\ru\hse\client\AccountManager.py:9:1: F811 redefinition of unused 'Lock' from
 src\ru\hse\client\ApiClient.py:24:16: F821 undefined name 'timeout'
 ```
 
+### 5. Дублирующий импорт
+
+* До:
+```
+src\ru\hse\client\AccountManager.py:9:1: F811 redefinition of unused 'Lock' from line 1
+src\ru\hse\client\ApiClient.py:24:16: F821 undefined name 'timeout' # будет исправлено позже
+```
+
+* Причина: Дублирующий импорт Lock в AccountManager.py
+* Исправление:
+```
+
+```
+
+* Влияние на функциональность:
+* Результат:
+```
+
+```
+
 ---
 
 
