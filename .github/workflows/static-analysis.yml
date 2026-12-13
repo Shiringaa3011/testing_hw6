@@ -52,7 +52,7 @@ jobs:
       - name: 5. vulture
         id: vulture
         if: always()
-        run: vulture src 2>&1 | tee report/05-vulture.txt
+        run: vulture src vulture_whitelist.py 2>&1 | tee report/05-vulture.txt
 
       - name: 6. bandit
         id: bandit
