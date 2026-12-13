@@ -1,23 +1,36 @@
 import os
 import time
-import socket
 import pytest
+import requests
 from subprocess import Popen, PIPE
 from pathlib import Path
 from random import randint
 
 from ru.hse.client.Client import Client
 
+SERVER_URL = "http://localhost:7000"
 
-def _wait_port(host: str, port: int, timeout_s: float = 10.0) -> None:
+
+def _wait_server_ready(base_url: str, timeout_s: float = 10.0) -> None:
+    """Wait until the server answers on its routes, not merely until the port opens.
+
+    The server starts listening before its routes are registered, so a request
+    sent right after the port opens may get 404. Any non-404 reply to the
+    probe request means the routes are in place.
+    """
+    probe = {"login": "__readiness_probe__", "password": "__probe__"}
     deadline = time.time() + timeout_s
     while time.time() < deadline:
         try:
-            with socket.create_connection((host, port), timeout=0.3):
+            response = requests.post(f"{base_url}/login", json=probe, timeout=0.5)
+            if response.status_code != 404:
                 return
-        except OSError:
-            time.sleep(0.1)
-    raise RuntimeError(f"Server did not start on {host}:{port} within {timeout_s}s")
+        except requests.RequestException:
+            pass
+        time.sleep(0.1)
+    raise RuntimeError(
+        f"Server routes were not ready at {base_url} within {timeout_s}s"
+    )
 
 
 class TestServerClientSystem:
@@ -41,7 +54,7 @@ class TestServerClientSystem:
             text=True,
         )
 
-        _wait_port("127.0.0.1", 7000, timeout_s=12)
+        _wait_server_ready(SERVER_URL, timeout_s=12)
 
         yield "local-server"
 
