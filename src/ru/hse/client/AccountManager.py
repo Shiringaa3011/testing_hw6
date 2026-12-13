@@ -56,6 +56,11 @@ class AccountManager:
                 return None
 
             hashed = self.get_encoded_password(password)
+            if hashed is None:
+                self.register_exception(
+                    OperationException(OperationResponse(OperationResponse.NULL_ARGUMENT))
+                )
+                return None
             response = self.call_register(login, hashed)
             if response.code == OperationResponse.SUCCEED:
                 account = response.body
@@ -101,6 +106,11 @@ class AccountManager:
                 return None
 
             hashed = self.get_encoded_password(password)
+            if hashed is None:
+                self.register_exception(
+                    OperationException(OperationResponse(OperationResponse.NULL_ARGUMENT))
+                )
+                return None
             response = self.call_login(login, hashed)
             if response.code == OperationResponse.SUCCEED:
                 account = response.body
