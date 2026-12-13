@@ -146,7 +146,7 @@ class AccountManager:
         auth_source = self.server_auth_data
         if auth_source is None:
             return OperationResponse(code=OperationResponse.UNDEFINED_ERROR)
-        response = self.server_auth_data.register(login, password)
+        response = auth_source.register(login, password)
         if response.code == OperationResponse.SUCCEED:
             answer = response.body
             if answer and isinstance(answer, int):  # Assuming int instead of Long
@@ -174,7 +174,7 @@ class AccountManager:
         auth_source = self.server_auth_data
         if auth_source is None:
             return OperationResponse(code=OperationResponse.UNDEFINED_ERROR)
-        response = self.server_auth_data.login(login, password)
+        response = auth_source.login(login, password)
         if response.code == OperationResponse.SUCCEED:
             answer = response.body
             if isinstance(answer, int):
@@ -206,7 +206,7 @@ class AccountManager:
         session = account.get_active_session()
         if not session:
             return OperationResponse(code=OperationResponse.NOT_LOGGED)
-        response = self.server_auth_data.logout(account.get_login(), session)
+        response = auth_source.logout(account.get_login(), session)
         match response.code:
             case (
                 OperationResponse.SUCCEED
