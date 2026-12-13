@@ -143,7 +143,9 @@ class AccountManager:
             return None
 
     def call_register(self, login: str, password: str) -> OperationResponse:
-        assert self.server_auth_data is not None
+        auth_source = self.server_auth_data
+        if auth_source is None:
+            return OperationResponse(code=OperationResponse.UNDEFINED_ERROR)
         response = self.server_auth_data.register(login, password)
         if response.code == OperationResponse.SUCCEED:
             answer = response.body
@@ -169,7 +171,9 @@ class AccountManager:
         )
 
     def call_login(self, login: str, password: str) -> OperationResponse:
-        assert self.server_auth_data is not None
+        auth_source = self.server_auth_data
+        if auth_source is None:
+            return OperationResponse(code=OperationResponse.UNDEFINED_ERROR)
         response = self.server_auth_data.login(login, password)
         if response.code == OperationResponse.SUCCEED:
             answer = response.body
@@ -196,7 +200,9 @@ class AccountManager:
         )
 
     def call_logout(self, account: Account) -> OperationResponse:
-        assert self.server_auth_data is not None
+        auth_source = self.server_auth_data
+        if auth_source is None:
+            return OperationResponse(code=OperationResponse.UNDEFINED_ERROR)
         session = account.get_active_session()
         if not session:
             return OperationResponse(code=OperationResponse.NOT_LOGGED)
