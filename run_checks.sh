@@ -21,7 +21,7 @@ run_step 01-black      black --check --diff src
 run_step 02-flake8     flake8 src --extend-ignore=CCR001
 run_step 03-cognitive  flake8 src --select=CCR001 --max-cognitive-complexity=7
 run_step 04-pyrefly    pyrefly check
-run_step 05-vulture    vulture src
+run_step 05-vulture    vulture src vulture_whitelist.py
 run_step 06-bandit     bandit -r src
 run_step 07-pytest     python -m pytest -q
 
