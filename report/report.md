@@ -13,7 +13,7 @@ report/retort.md   # аналитичский отчёт (вы находите�
 ### Обзор
 
 * 1 - обнаружено на `pytest --collect-only`
-* 2-6 - обнаружено на `flake8`
+* 2-8 - обнаружено на `flake8`
 
 ### 1. IndentationError в AccountManager.py:117 (шаг: pytest, black, flake8 E999)
 
@@ -515,19 +515,261 @@ src\ru\hse\OperationResponse.py:53:5: CCR001 Cognitive complexity is too high (8
 src\ru\hse\OperationResponse.py:53:5: CCR001 Cognitive complexity is too high (8 > 7)
 ```
 
-* Причина:
+* Причина: метод `OperationResponse.from_string` разбирал режим ответа (`mode`) цепочкой `if/elif` внутри двух вложенных уровней (`try` и `if ind > -1`), что давало когнитивную сложность 8 при пороге 7. Кроме того, в цепочке была ветка `elif False: return 42`: условие никогда не выполняется, поэтому ветка является мёртвым кодом, а заодно лишней ветвью, увеличивающей сложность (vulture также помечал её как `unsatisfiable 'if' condition`).
 * Исправление:
 ```
-
+diff --git a/src/ru/hse/OperationResponse.py b/src/ru/hse/OperationResponse.py
+index f0b871a..51c1404 100644
+--- a/src/ru/hse/OperationResponse.py
++++ b/src/ru/hse/OperationResponse.py
+@@ -58,16 +58,15 @@ class OperationResponse:
+                 string = string[ind + 1 :]
+                 ind = string.find("|")
+                 mode = int(string[:ind])
+-                if mode == 1:
+-                    return OperationResponse(code, string[ind + 1 :])
+-                elif mode == 2:
+-                    return OperationResponse(
+-                        code, cls._response_from_string(string[ind + 1 :])
+-                    )
+-                elif mode == 3:
+-                    return OperationResponse(code, cls.from_string(string[ind + 1 :]))
+-                elif False:
+-                    return 42
++                match mode:
++                    case 1:
++                        return OperationResponse(code, string[ind + 1 :])
++                    case 2:
++                        return OperationResponse(
++                            code, cls._response_from_string(string[ind + 1 :])
++                        )
++                    case 3:
++                        return OperationResponse(code, cls.from_string(string[ind + 1 :]))
+ 
+             code = int(string)
+             if code >= 0:
 ```
 
-* Влияние на функциональность:
+* Влияние на функциональность: поведение не меняется. Ветки `mode == 1`, `mode == 2` и `mode == 3` заменены на `match mode` с теми же значениями и теми же возвращаемыми выражениями. Если `mode` не равен ни одному из трёх значений, `match` ничего не выполняет, и управление, как и раньше, переходит к `code = int(string)` ниже. Ветка `elif False: return 42` удалена: она не могла выполниться ни при каких входных данных, поэтому на результат не влияет. Тесты `pytest` проходят в том же количестве, что и до правки: (71 passed in 8.41s).
 * Результат:
 ```
 $ flake8 src --select=CCR001 --max-cognitive-complexity=7
 (вывод пуст: замечаний нет)
 $ echo $?
 0
+```
+
+### 
+
+* До:
+```
+ERROR Cannot set item in `list[None]` [unsupported-operation]
+  --> src\ru\hse\Account.py:18:13
+   |
+18 |             self._private_key[i] = f"{r.getrandbits(64)} {r.random()}"
+   |             ^^^^^^^^^^^^^^^^^^^^
+  No matching overload found for function `list.__setitem__` called with arguments: (int, str)
+  Possible overloads:
+    (key: SupportsIndex, value: None, /) -> None [closest match]
+    (key: slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None], value: Iterable[None], /) -> None
+  Argument `str` is not assignable to parameter `value` with type `None` in function `list.__setitem__`
+ERROR Expected a callable, got `str` [not-callable]
+   --> src\ru\hse\OperationResponse.py:103:20
+    |
+103 |             return sb()
+    |                    ^^
+ERROR Instance method `helper_function` must accept the instance as its first positional parameter [bad-function-definition]
+   --> src\ru\hse\OperationResponse.py:114:9
+    |
+114 |     def helper_function():
+    |         ^^^^^^^^^^^^^^^
+ERROR Argument `str | None` is not assignable to parameter `password` with type `str` in function `AccountManager.call_register` [bad-argument-type]
+  --> src\ru\hse\client\AccountManager.py:59:50
+   |
+59 |             response = self.call_register(login, hashed)
+   |                                                  ^^^^^^
+  The declared type does not allow `None`. Consider narrowing the value with an `is not None` check.
+ERROR Expected 1 positional argument, got 2 in function `ru.hse.OperationException.OperationException.__init__` [bad-argument-count]
+  --> src\ru\hse\client\AccountManager.py:76:71
+   |
+76 | ...                   OperationResponse.INCORRECT_RESPONSE, response
+   |                                                             ^^^^^^^^
+ERROR Argument `str | None` is not assignable to parameter `password` with type `str` in function `AccountManager.call_login` [bad-argument-type]
+   --> src\ru\hse\client\AccountManager.py:104:47
+    |
+104 |             response = self.call_login(login, hashed)
+    |                                               ^^^^^^
+  The declared type does not allow `None`. Consider narrowing the value with an `is not None` check.
+ERROR Expected 1 positional argument, got 2 in function `ru.hse.OperationException.OperationException.__init__` [bad-argument-count]
+   --> src\ru\hse\client\AccountManager.py:122:71
+    |
+122 | ...                   OperationResponse.INCORRECT_RESPONSE, response
+    |                                                             ^^^^^^^^
+ERROR Argument `Unknown | None` is not assignable to parameter `active_session` with type `int` in function `ru.hse.IAuthorizationSource.IAuthorizationSource.logout` [bad-argument-type]
+   --> src\ru\hse\client\AccountManager.py:185:34
+    |
+185 |             account.get_login(), account.get_active_session()
+    |                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  The declared type does not allow `None`. Consider narrowing the value with an `is not None` check.
+ERROR Missing argument `resp` in function `ru.hse.OperationException.OperationException.__init__` [missing-argument]
+   --> src\ru\hse\client\AccountManager.py:231:43
+    |
+231 |                           OperationException(
+    |  ___________________________________________^
+232 | |                             code=OperationResponse.INCORRECT_RESPONSE, body=response
+233 | |                         )
+    | |_________________________^
+ERROR Unexpected keyword argument `code` in function `ru.hse.OperationException.OperationException.__init__` [unexpected-keyword]
+   --> src\ru\hse\client\AccountManager.py:232:29
+    |
+232 | ...                   code=OperationResponse.INCORRECT_RESPONSE, body=response
+    |                       ^^^^
+ERROR Unexpected keyword argument `body` in function `ru.hse.OperationException.OperationException.__init__` [unexpected-keyword]
+   --> src\ru\hse\client\AccountManager.py:232:72
+    |
+232 | ...                   code=OperationResponse.INCORRECT_RESPONSE, body=response
+    |                                                                  ^^^^
+ WARN Cannot find type stubs for module `requests` [untyped-import]
+ --> src\ru\hse\client\ApiClient.py:2:8
+  |
+2 | import requests
+  |        ^^^^^^^^
+  Hint: install the `types-requests` package
+ERROR Class member `ApiClient.deposit` overrides parent class `IAccountDataSource` in an inconsistent manner [bad-override-param-name]
+  --> src\ru\hse\client\ApiClient.py:30:9
+   |
+30 |     def deposit(self, login, session, amount):
+   |         ^^^^^^^
+  Got parameter name `amount`, expected `balance`
+ERROR Cannot index into `Collection[OperationException]` [bad-index]
+  --> src\ru\hse\client\Client.py:23:19
+   |
+23 |             exs = self.account_manager.get_exceptions()[size:]
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  Object of class `Collection` has no attribute `__getitem__`
+ERROR Cannot index into `Collection[OperationException]` [bad-index]
+  --> src\ru\hse\client\Client.py:40:19
+   |
+40 |             exs = self.account_manager.get_exceptions()[size:]
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  Object of class `Collection` has no attribute `__getitem__`
+ERROR Cannot index into `Collection[OperationException]` [bad-index]
+  --> src\ru\hse\client\Client.py:58:19
+   |
+58 |             exs = self.account_manager.get_exceptions()[size:]
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  Object of class `Collection` has no attribute `__getitem__`
+ INFO 15 errors (1 warning)
+```
+
+* Причина:
+* Исправление:
+```
+diff --git a/src/ru/hse/client/AccountManager.py b/src/ru/hse/client/AccountManager.py
+index 7c2794d..09ead73 100644
+--- a/src/ru/hse/client/AccountManager.py
++++ b/src/ru/hse/client/AccountManager.py
+@@ -5,7 +5,7 @@ from ru.hse.OperationException import OperationException
+ from ru.hse.OperationResponse import OperationResponse
+ from collections import deque
+ from threading import Lock
+-from typing import Collection, Optional
++from typing import Optional
+ 
+ 
+ class AccountManager:
+@@ -238,6 +238,6 @@ class AccountManager:
+         with self.exceptions_lock:
+             self.exceptions_list.append(exception)
+ 
+-    def get_exceptions(self) -> Collection[OperationException]:
++    def get_exceptions(self) -> list[OperationException]:
+         with self.exceptions_lock:
+             return list(self.exceptions_list)  # Return a copy to avoid modification
+```
+
+* Влияние на функциональность:
+* Результат:
+```
+ERROR Cannot set item in `list[None]` [unsupported-operation]
+  --> src\ru\hse\Account.py:18:13
+   |
+18 |             self._private_key[i] = f"{r.getrandbits(64)} {r.random()}"
+   |             ^^^^^^^^^^^^^^^^^^^^
+  No matching overload found for function `list.__setitem__` called with arguments: (int, str)
+  Possible overloads:
+    (key: SupportsIndex, value: None, /) -> None [closest match]
+    (key: slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None], value: Iterable[None], /) -> None
+  Argument `str` is not assignable to parameter `value` with type `None` in function `list.__setitem__`
+ERROR Expected a callable, got `str` [not-callable]
+   --> src\ru\hse\OperationResponse.py:103:20
+    |
+103 |             return sb()
+    |                    ^^
+ERROR Instance method `helper_function` must accept the instance as its first positional parameter [bad-function-definition]
+   --> src\ru\hse\OperationResponse.py:114:9
+    |
+114 |     def helper_function():
+    |         ^^^^^^^^^^^^^^^
+ERROR Argument `str | None` is not assignable to parameter `password` with type `str` in function `AccountManager.call_register` [bad-argument-type]
+  --> src\ru\hse\client\AccountManager.py:59:50
+   |
+59 |             response = self.call_register(login, hashed)
+   |                                                  ^^^^^^
+  The declared type does not allow `None`. Consider narrowing the value with an `is not None` check.
+ERROR Expected 1 positional argument, got 2 in function `ru.hse.OperationException.OperationException.__init__` [bad-argument-count]
+  --> src\ru\hse\client\AccountManager.py:76:71
+   |
+76 | ...                   OperationResponse.INCORRECT_RESPONSE, response
+   |                                                             ^^^^^^^^
+ERROR Argument `str | None` is not assignable to parameter `password` with type `str` in function `AccountManager.call_login` [bad-argument-type]
+   --> src\ru\hse\client\AccountManager.py:104:47
+    |
+104 |             response = self.call_login(login, hashed)
+    |                                               ^^^^^^
+  The declared type does not allow `None`. Consider narrowing the value with an `is not None` check.
+ERROR Expected 1 positional argument, got 2 in function `ru.hse.OperationException.OperationException.__init__` [bad-argument-count]
+   --> src\ru\hse\client\AccountManager.py:122:71
+    |
+122 | ...                   OperationResponse.INCORRECT_RESPONSE, response
+    |                                                             ^^^^^^^^
+ERROR Argument `Unknown | None` is not assignable to parameter `active_session` with type `int` in function `ru.hse.IAuthorizationSource.IAuthorizationSource.logout` [bad-argument-type]
+   --> src\ru\hse\client\AccountManager.py:185:34
+    |
+185 |             account.get_login(), account.get_active_session()
+    |                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  The declared type does not allow `None`. Consider narrowing the value with an `is not None` check.
+ERROR Missing argument `resp` in function `ru.hse.OperationException.OperationException.__init__` [missing-argument]
+   --> src\ru\hse\client\AccountManager.py:231:43
+    |
+231 |                           OperationException(
+    |  ___________________________________________^
+232 | |                             code=OperationResponse.INCORRECT_RESPONSE, body=response
+233 | |                         )
+    | |_________________________^
+ERROR Unexpected keyword argument `code` in function `ru.hse.OperationException.OperationException.__init__` [unexpected-keyword]
+   --> src\ru\hse\client\AccountManager.py:232:29
+    |
+232 | ...                   code=OperationResponse.INCORRECT_RESPONSE, body=response
+    |                       ^^^^
+ERROR Unexpected keyword argument `body` in function `ru.hse.OperationException.OperationException.__init__` [unexpected-keyword]
+   --> src\ru\hse\client\AccountManager.py:232:72
+    |
+232 | ...                   code=OperationResponse.INCORRECT_RESPONSE, body=response
+    |                                                                  ^^^^
+ WARN Cannot find type stubs for module `requests` [untyped-import]
+ --> src\ru\hse\client\ApiClient.py:2:8
+  |
+2 | import requests
+  |        ^^^^^^^^
+  Hint: install the `types-requests` package
+ERROR Class member `ApiClient.deposit` overrides parent class `IAccountDataSource` in an inconsistent manner [bad-override-param-name]
+  --> src\ru\hse\client\ApiClient.py:30:9
+   |
+30 |     def deposit(self, login, session, amount):
+   |         ^^^^^^^
+  Got parameter name `amount`, expected `balance`
+ INFO 12 errors (1 warning)
 ```
 
 

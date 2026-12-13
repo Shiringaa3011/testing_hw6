@@ -66,7 +66,9 @@ class OperationResponse:
                             code, cls._response_from_string(string[ind + 1 :])
                         )
                     case 3:
-                        return OperationResponse(code, cls.from_string(string[ind + 1 :]))
+                        return OperationResponse(
+                            code, cls.from_string(string[ind + 1 :])
+                        )
 
             code = int(string)
             if code >= 0:

@@ -5,7 +5,7 @@ from ru.hse.OperationException import OperationException
 from ru.hse.OperationResponse import OperationResponse
 from collections import deque
 from threading import Lock
-from typing import Collection, Optional
+from typing import Optional
 
 
 class AccountManager:
@@ -238,6 +238,6 @@ class AccountManager:
         with self.exceptions_lock:
             self.exceptions_list.append(exception)
 
-    def get_exceptions(self) -> Collection[OperationException]:
+    def get_exceptions(self) -> list[OperationException]:
         with self.exceptions_lock:
             return list(self.exceptions_list)  # Return a copy to avoid modification
