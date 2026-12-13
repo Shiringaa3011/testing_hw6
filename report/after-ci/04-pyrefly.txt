@@ -1,0 +1,2 @@
+ INFO Checking project configured at `/home/runner/work/testing_hw6/testing_hw6/pyrefly.toml`
+ INFO 0 errors

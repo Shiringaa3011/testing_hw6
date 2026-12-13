@@ -5,6 +5,9 @@
 ```
 report/before      # ручной прогон анализаторов до исправлений
 report/before-ci   # вывод CI до исправлений (artifact первого красного запуска)
+report/after       # ручной прогон анализаторов после исправлений
+report/after-ci    # вывод CI после исправлений
+report/GitHubURL.txt # ссылка на репозиторий
 report/report.md   # аналитический отчёт (вы находитесь здесь)
 report/extra       # дополнительный анализ tests/: vulture-tests.txt, bandit-tests.txt
 ```
