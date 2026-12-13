@@ -863,7 +863,37 @@ ERROR Class member `ApiClient.deposit` overrides parent class `IAccountDataSourc
 * Причина:
 * Исправление:
 ```
-
+diff --git a/src/ru/hse/client/AccountManager.py b/src/ru/hse/client/AccountManager.py
+index 09ead73..26afe9b 100644
+--- a/src/ru/hse/client/AccountManager.py
++++ b/src/ru/hse/client/AccountManager.py
+@@ -73,7 +73,7 @@ class AccountManager:
+                     case _:
+                         self.register_exception(
+                             OperationException(
+-                                OperationResponse.INCORRECT_RESPONSE, response
++                                OperationResponse(OperationResponse.INCORRECT_RESPONSE, response)
+                             )
+                         )
+             return None
+@@ -119,7 +119,7 @@ class AccountManager:
+                     case _:
+                         self.register_exception(
+                             OperationException(
+-                                OperationResponse.INCORRECT_RESPONSE, response
++                                OperationResponse(OperationResponse.INCORRECT_RESPONSE, response)
+                             )
+                         )
+             return None
+@@ -229,7 +229,7 @@ class AccountManager:
+                 case _:
+                     self.register_exception(
+                         OperationException(
+-                            code=OperationResponse.INCORRECT_RESPONSE, body=response
++                            OperationResponse(OperationResponse.INCORRECT_RESPONSE, response)
+                         )
+                     )
+         return False
 ```
 
 * Влияние на функциональность:
@@ -921,6 +951,680 @@ ERROR Class member `ApiClient.deposit` overrides parent class `IAccountDataSourc
   Got parameter name `amount`, expected `balance`
  INFO 7 errors (1 warning)
 ```
+
+
+
+
+### 
+
+* До:
+```
+ERROR Cannot set item in `list[None]` [unsupported-operation]
+  --> src\ru\hse\Account.py:18:13
+   |
+18 |             self._private_key[i] = f"{r.getrandbits(64)} {r.random()}"
+   |             ^^^^^^^^^^^^^^^^^^^^
+  No matching overload found for function `list.__setitem__` called with arguments: (int, str)
+  Possible overloads:
+    (key: SupportsIndex, value: None, /) -> None [closest match]
+    (key: slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None], value: Iterable[None], /) -> None
+  Argument `str` is not assignable to parameter `value` with type `None` in function `list.__setitem__`
+ERROR Expected a callable, got `str` [not-callable]
+   --> src\ru\hse\OperationResponse.py:103:20
+    |
+103 |             return sb()
+    |                    ^^
+ERROR Instance method `helper_function` must accept the instance as its first positional parameter [bad-function-definition]
+   --> src\ru\hse\OperationResponse.py:114:9
+    |
+114 |     def helper_function():
+    |         ^^^^^^^^^^^^^^^
+ERROR Argument `str | None` is not assignable to parameter `password` with type `str` in function `AccountManager.call_register` [bad-argument-type]
+  --> src\ru\hse\client\AccountManager.py:59:50
+   |
+59 |             response = self.call_register(login, hashed)
+   |                                                  ^^^^^^
+  The declared type does not allow `None`. Consider narrowing the value with an `is not None` check.
+ERROR Argument `str | None` is not assignable to parameter `password` with type `str` in function `AccountManager.call_login` [bad-argument-type]
+   --> src\ru\hse\client\AccountManager.py:104:47
+    |
+104 |             response = self.call_login(login, hashed)
+    |                                               ^^^^^^
+  The declared type does not allow `None`. Consider narrowing the value with an `is not None` check.
+ERROR Argument `Unknown | None` is not assignable to parameter `active_session` with type `int` in function `ru.hse.IAuthorizationSource.IAuthorizationSource.logout` [bad-argument-type]
+   --> src\ru\hse\client\AccountManager.py:185:34
+    |
+185 |             account.get_login(), account.get_active_session()
+    |                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  The declared type does not allow `None`. Consider narrowing the value with an `is not None` check.
+ WARN Cannot find type stubs for module `requests` [untyped-import]
+ --> src\ru\hse\client\ApiClient.py:2:8
+  |
+2 | import requests
+  |        ^^^^^^^^
+  Hint: install the `types-requests` package
+ERROR Class member `ApiClient.deposit` overrides parent class `IAccountDataSource` in an inconsistent manner [bad-override-param-name]
+  --> src\ru\hse\client\ApiClient.py:30:9
+   |
+30 |     def deposit(self, login, session, amount):
+   |         ^^^^^^^
+  Got parameter name `amount`, expected `balance`
+ INFO 7 errors (1 warning)
+```
+
+* Причина:
+* Исправление:
+```
+diff --git a/src/ru/hse/client/AccountManager.py b/src/ru/hse/client/AccountManager.py
+index 26afe9b..121e2fe 100644
+--- a/src/ru/hse/client/AccountManager.py
++++ b/src/ru/hse/client/AccountManager.py
+@@ -56,6 +56,11 @@ class AccountManager:
+                 return None
+ 
+             hashed = self.get_encoded_password(password)
++            if hashed is None:
++                self.register_exception(
++                    OperationException(OperationResponse(OperationResponse.NULL_ARGUMENT))
++                )
++                return None
+             response = self.call_register(login, hashed)
+             if response.code == OperationResponse.SUCCEED:
+                 account = response.body
+@@ -101,6 +106,11 @@ class AccountManager:
+                 return None
+ 
+             hashed = self.get_encoded_password(password)
++            if hashed is None:
++                self.register_exception(
++                    OperationException(OperationResponse(OperationResponse.NULL_ARGUMENT))
++                )
++                return None
+             response = self.call_login(login, hashed)
+             if response.code == OperationResponse.SUCCEED:
+                 account = response.body
+```
+
+* Влияние на функциональность:
+* Результат:
+```
+ERROR Cannot set item in `list[None]` [unsupported-operation]
+  --> src\ru\hse\Account.py:18:13
+   |
+18 |             self._private_key[i] = f"{r.getrandbits(64)} {r.random()}"
+   |             ^^^^^^^^^^^^^^^^^^^^
+  No matching overload found for function `list.__setitem__` called with arguments: (int, str)
+  Possible overloads:
+    (key: SupportsIndex, value: None, /) -> None [closest match]
+    (key: slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None], value: Iterable[None], /) -> None
+  Argument `str` is not assignable to parameter `value` with type `None` in function `list.__setitem__`
+ERROR Expected a callable, got `str` [not-callable]
+   --> src\ru\hse\OperationResponse.py:103:20
+    |
+103 |             return sb()
+    |                    ^^
+ERROR Instance method `helper_function` must accept the instance as its first positional parameter [bad-function-definition]
+   --> src\ru\hse\OperationResponse.py:114:9
+    |
+114 |     def helper_function():
+    |         ^^^^^^^^^^^^^^^
+ERROR Argument `Unknown | None` is not assignable to parameter `active_session` with type `int` in function `ru.hse.IAuthorizationSource.IAuthorizationSource.logout` [bad-argument-type]
+   --> src\ru\hse\client\AccountManager.py:195:34
+    |
+195 |             account.get_login(), account.get_active_session()
+    |                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  The declared type does not allow `None`. Consider narrowing the value with an `is not None` check.
+ WARN Cannot find type stubs for module `requests` [untyped-import]
+ --> src\ru\hse\client\ApiClient.py:2:8
+  |
+2 | import requests
+  |        ^^^^^^^^
+  Hint: install the `types-requests` package
+ERROR Class member `ApiClient.deposit` overrides parent class `IAccountDataSource` in an inconsistent manner [bad-override-param-name]
+  --> src\ru\hse\client\ApiClient.py:30:9
+   |
+30 |     def deposit(self, login, session, amount):
+   |         ^^^^^^^
+  Got parameter name `amount`, expected `balance`
+ INFO 5 errors (1 warning)
+```
+
+
+
+### 
+
+* До:
+```
+ERROR Cannot set item in `list[None]` [unsupported-operation]
+  --> src\ru\hse\Account.py:18:13
+   |
+18 |             self._private_key[i] = f"{r.getrandbits(64)} {r.random()}"
+   |             ^^^^^^^^^^^^^^^^^^^^
+  No matching overload found for function `list.__setitem__` called with arguments: (int, str)
+  Possible overloads:
+    (key: SupportsIndex, value: None, /) -> None [closest match]
+    (key: slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None], value: Iterable[None], /) -> None
+  Argument `str` is not assignable to parameter `value` with type `None` in function `list.__setitem__`
+ERROR Expected a callable, got `str` [not-callable]
+   --> src\ru\hse\OperationResponse.py:103:20
+    |
+103 |             return sb()
+    |                    ^^
+ERROR Instance method `helper_function` must accept the instance as its first positional parameter [bad-function-definition]
+   --> src\ru\hse\OperationResponse.py:114:9
+    |
+114 |     def helper_function():
+    |         ^^^^^^^^^^^^^^^
+ERROR Argument `Unknown | None` is not assignable to parameter `active_session` with type `int` in function `ru.hse.IAuthorizationSource.IAuthorizationSource.logout` [bad-argument-type]
+   --> src\ru\hse\client\AccountManager.py:195:34
+    |
+195 |             account.get_login(), account.get_active_session()
+    |                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  The declared type does not allow `None`. Consider narrowing the value with an `is not None` check.
+ WARN Cannot find type stubs for module `requests` [untyped-import]
+ --> src\ru\hse\client\ApiClient.py:2:8
+  |
+2 | import requests
+  |        ^^^^^^^^
+  Hint: install the `types-requests` package
+ERROR Class member `ApiClient.deposit` overrides parent class `IAccountDataSource` in an inconsistent manner [bad-override-param-name]
+  --> src\ru\hse\client\ApiClient.py:30:9
+   |
+30 |     def deposit(self, login, session, amount):
+   |         ^^^^^^^
+  Got parameter name `amount`, expected `balance`
+ INFO 5 errors (1 warning)
+```
+
+* Причина:
+* Исправление:
+```
+diff --git a/src/ru/hse/Account.py b/src/ru/hse/Account.py
+index 5fbc48f..91605de 100644
+--- a/src/ru/hse/Account.py
++++ b/src/ru/hse/Account.py
+@@ -10,12 +10,12 @@ class Account:
+     def __init__(self, login):
+         self.storage: "Optional[IAccountDataSource]" = None
+         self.login = login
+-        self._private_key = [None] * 256
+         self.active_session = None
+ 
+         r = random.Random(hash(login))
+-        for i in range(len(self._private_key)):
+-            self._private_key[i] = f"{r.getrandbits(64)} {r.random()}"
++        self._private_key: list[str] = [
++            f"{r.getrandbits(64)} {r.random()}" for _ in range(256)
++        ]
+ 
+     def get_login(self) -> str:
+         return self.login
+```
+
+* Влияние на функциональность:
+* Результат:
+```
+ERROR Expected a callable, got `str` [not-callable]
+   --> src\ru\hse\OperationResponse.py:103:20
+    |
+103 |             return sb()
+    |                    ^^
+ERROR Instance method `helper_function` must accept the instance as its first positional parameter [bad-function-definition]
+   --> src\ru\hse\OperationResponse.py:114:9
+    |
+114 |     def helper_function():
+    |         ^^^^^^^^^^^^^^^
+ERROR Argument `Unknown | None` is not assignable to parameter `active_session` with type `int` in function `ru.hse.IAuthorizationSource.IAuthorizationSource.logout` [bad-argument-type]
+   --> src\ru\hse\client\AccountManager.py:195:34
+    |
+195 |             account.get_login(), account.get_active_session()
+    |                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  The declared type does not allow `None`. Consider narrowing the value with an `is not None` check.
+ WARN Cannot find type stubs for module `requests` [untyped-import]
+ --> src\ru\hse\client\ApiClient.py:2:8
+  |
+2 | import requests
+  |        ^^^^^^^^
+  Hint: install the `types-requests` package
+ERROR Class member `ApiClient.deposit` overrides parent class `IAccountDataSource` in an inconsistent manner [bad-override-param-name]
+  --> src\ru\hse\client\ApiClient.py:30:9
+   |
+30 |     def deposit(self, login, session, amount):
+   |         ^^^^^^^
+  Got parameter name `amount`, expected `balance`
+ INFO 4 errors (1 warning)
+```
+
+
+
+### 
+
+* До:
+```
+ERROR Expected a callable, got `str` [not-callable]
+   --> src\ru\hse\OperationResponse.py:103:20
+    |
+103 |             return sb()
+    |                    ^^
+ERROR Instance method `helper_function` must accept the instance as its first positional parameter [bad-function-definition]
+   --> src\ru\hse\OperationResponse.py:114:9
+    |
+114 |     def helper_function():
+    |         ^^^^^^^^^^^^^^^
+ERROR Argument `Unknown | None` is not assignable to parameter `active_session` with type `int` in function `ru.hse.IAuthorizationSource.IAuthorizationSource.logout` [bad-argument-type]
+   --> src\ru\hse\client\AccountManager.py:195:34
+    |
+195 |             account.get_login(), account.get_active_session()
+    |                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  The declared type does not allow `None`. Consider narrowing the value with an `is not None` check.
+ WARN Cannot find type stubs for module `requests` [untyped-import]
+ --> src\ru\hse\client\ApiClient.py:2:8
+  |
+2 | import requests
+  |        ^^^^^^^^
+  Hint: install the `types-requests` package
+ERROR Class member `ApiClient.deposit` overrides parent class `IAccountDataSource` in an inconsistent manner [bad-override-param-name]
+  --> src\ru\hse\client\ApiClient.py:30:9
+   |
+30 |     def deposit(self, login, session, amount):
+   |         ^^^^^^^
+  Got parameter name `amount`, expected `balance`
+ INFO 4 errors (1 warning)
+```
+
+* Причина:
+* Исправление:
+```
+diff --git a/src/ru/hse/OperationResponse.py b/src/ru/hse/OperationResponse.py
+index b352a47..0a05ab1 100644
+--- a/src/ru/hse/OperationResponse.py
++++ b/src/ru/hse/OperationResponse.py
+@@ -99,8 +99,7 @@ class OperationResponse:
+     def __str__(self) -> str:
+         sb = self.code_to_error_message(self.code)
+         if self.body is not None:
+-            sb += f"[{str(self.body)}]"
+-            return sb()
++            sb += f"[{self.body}]"
+         return sb
+ 
+     @staticmethod
+```
+
+* Влияние на функциональность:
+* Результат:
+```
+ERROR Instance method `helper_function` must accept the instance as its first positional parameter [bad-function-definition]
+   --> src\ru\hse\OperationResponse.py:113:9
+    |
+113 |     def helper_function():
+    |         ^^^^^^^^^^^^^^^
+ERROR Argument `Unknown | None` is not assignable to parameter `active_session` with type `int` in function `ru.hse.IAuthorizationSource.IAuthorizationSource.logout` [bad-argument-type]
+   --> src\ru\hse\client\AccountManager.py:195:34
+    |
+195 |             account.get_login(), account.get_active_session()
+    |                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  The declared type does not allow `None`. Consider narrowing the value with an `is not None` check.
+ WARN Cannot find type stubs for module `requests` [untyped-import]
+ --> src\ru\hse\client\ApiClient.py:2:8
+  |
+2 | import requests
+  |        ^^^^^^^^
+  Hint: install the `types-requests` package
+ERROR Class member `ApiClient.deposit` overrides parent class `IAccountDataSource` in an inconsistent manner [bad-override-param-name]
+  --> src\ru\hse\client\ApiClient.py:30:9
+   |
+30 |     def deposit(self, login, session, amount):
+   |         ^^^^^^^
+  Got parameter name `amount`, expected `balance`
+ INFO 3 errors (1 warning)
+```
+
+
+### 
+
+* До:
+```
+ERROR Instance method `helper_function` must accept the instance as its first positional parameter [bad-function-definition]
+   --> src\ru\hse\OperationResponse.py:113:9
+    |
+113 |     def helper_function():
+    |         ^^^^^^^^^^^^^^^
+ERROR Argument `Unknown | None` is not assignable to parameter `active_session` with type `int` in function `ru.hse.IAuthorizationSource.IAuthorizationSource.logout` [bad-argument-type]
+   --> src\ru\hse\client\AccountManager.py:195:34
+    |
+195 |             account.get_login(), account.get_active_session()
+    |                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  The declared type does not allow `None`. Consider narrowing the value with an `is not None` check.
+ WARN Cannot find type stubs for module `requests` [untyped-import]
+ --> src\ru\hse\client\ApiClient.py:2:8
+  |
+2 | import requests
+  |        ^^^^^^^^
+  Hint: install the `types-requests` package
+ERROR Class member `ApiClient.deposit` overrides parent class `IAccountDataSource` in an inconsistent manner [bad-override-param-name]
+  --> src\ru\hse\client\ApiClient.py:30:9
+   |
+30 |     def deposit(self, login, session, amount):
+   |         ^^^^^^^
+  Got parameter name `amount`, expected `balance`
+ INFO 3 errors (1 warning)
+```
+
+* Причина:
+* Исправление:
+```
+diff --git a/src/ru/hse/OperationResponse.py b/src/ru/hse/OperationResponse.py
+index 0a05ab1..16f266f 100644
+--- a/src/ru/hse/OperationResponse.py
++++ b/src/ru/hse/OperationResponse.py
+@@ -110,11 +110,6 @@ class OperationResponse:
+         except Exception as e:
+             raise RuntimeError(f"Serialization error: {e}")
+ 
+-    def helper_function():
+-        main_answer = 42
+-        return main_answer
+-        print("Answer to the main question is 42.")
+-
+     @staticmethod
+     def _response_from_string(string: str) -> Any:
+         try:
+```
+
+* Влияние на функциональность:
+* Результат:
+```
+ERROR Argument `Unknown | None` is not assignable to parameter `active_session` with type `int` in function `ru.hse.IAuthorizationSource.IAuthorizationSource.logout` [bad-argument-type]
+   --> src\ru\hse\client\AccountManager.py:195:34
+    |
+195 |             account.get_login(), account.get_active_session()
+    |                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  The declared type does not allow `None`. Consider narrowing the value with an `is not None` check.
+ WARN Cannot find type stubs for module `requests` [untyped-import]
+ --> src\ru\hse\client\ApiClient.py:2:8
+  |
+2 | import requests
+  |        ^^^^^^^^
+  Hint: install the `types-requests` package
+ERROR Class member `ApiClient.deposit` overrides parent class `IAccountDataSource` in an inconsistent manner [bad-override-param-name]
+  --> src\ru\hse\client\ApiClient.py:30:9
+   |
+30 |     def deposit(self, login, session, amount):
+   |         ^^^^^^^
+  Got parameter name `amount`, expected `balance`
+ INFO 2 errors (1 warning)
+```
+
+### 
+
+* До:
+```
+ERROR Argument `Unknown | None` is not assignable to parameter `active_session` with type `int` in function `ru.hse.IAuthorizationSource.IAuthorizationSource.logout` [bad-argument-type]
+   --> src\ru\hse\client\AccountManager.py:195:34
+    |
+195 |             account.get_login(), account.get_active_session()
+    |                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  The declared type does not allow `None`. Consider narrowing the value with an `is not None` check.
+ WARN Cannot find type stubs for module `requests` [untyped-import]
+ --> src\ru\hse\client\ApiClient.py:2:8
+  |
+2 | import requests
+  |        ^^^^^^^^
+  Hint: install the `types-requests` package
+ERROR Class member `ApiClient.deposit` overrides parent class `IAccountDataSource` in an inconsistent manner [bad-override-param-name]
+  --> src\ru\hse\client\ApiClient.py:30:9
+   |
+30 |     def deposit(self, login, session, amount):
+   |         ^^^^^^^
+  Got parameter name `amount`, expected `balance`
+ INFO 2 errors (1 warning)
+```
+
+* Причина:
+* Исправление:
+```
+diff --git a/src/ru/hse/client/AccountManager.py b/src/ru/hse/client/AccountManager.py
+index 121e2fe..4d33699 100644
+--- a/src/ru/hse/client/AccountManager.py
++++ b/src/ru/hse/client/AccountManager.py
+@@ -189,11 +189,10 @@ class AccountManager:
+ 
+     def call_logout(self, account: Account) -> OperationResponse:
+         assert self.server_auth_data is not None
+-        if not account.get_active_session():
++        session = account.get_active_session()
++        if not session:
+             return OperationResponse(code=OperationResponse.NOT_LOGGED)
+-        response = self.server_auth_data.logout(
+-            account.get_login(), account.get_active_session()
+-        )
++        response = self.server_auth_data.logout(account.get_login(), session)
+         match response.code:
+             case (
+                 OperationResponse.SUCCEED
+```
+
+* Влияние на функциональность:
+* Результат:
+```
+ WARN Cannot find type stubs for module `requests` [untyped-import]
+ --> src\ru\hse\client\ApiClient.py:2:8
+  |
+2 | import requests
+  |        ^^^^^^^^
+  Hint: install the `types-requests` package
+ERROR Class member `ApiClient.deposit` overrides parent class `IAccountDataSource` in an inconsistent manner [bad-override-param-name]
+  --> src\ru\hse\client\ApiClient.py:30:9
+   |
+30 |     def deposit(self, login, session, amount):
+   |         ^^^^^^^
+  Got parameter name `amount`, expected `balance`
+ INFO 1 error (1 warning)
+```
+
+
+### 
+
+* До:
+```
+ WARN Cannot find type stubs for module `requests` [untyped-import]
+ --> src\ru\hse\client\ApiClient.py:2:8
+  |
+2 | import requests
+  |        ^^^^^^^^
+  Hint: install the `types-requests` package
+ERROR Class member `ApiClient.deposit` overrides parent class `IAccountDataSource` in an inconsistent manner [bad-override-param-name]
+  --> src\ru\hse\client\ApiClient.py:30:9
+   |
+30 |     def deposit(self, login, session, amount):
+   |         ^^^^^^^
+  Got parameter name `amount`, expected `balance`
+ INFO 1 error (1 warning)
+```
+
+* Причина:
+* Исправление:
+```
+diff --git a/requirements-dev.txt b/requirements-dev.txt                                                               
+index 42daf2f..790f3c7 100644          
+--- a/requirements-dev.txt
++++ b/requirements-dev.txt
+@@ -3,4 +3,5 @@ black==26.12.0
+ flake8==7.5.0
+ pyrefly==1.5.3
+ vulture==2.16
+-flake8_cognitive_complexity==0.1.0
+\ No newline at end of file
++flake8_cognitive_complexity==0.1.0
++types-requests==2.33.0.20261030
+\ No newline at end of file
+```
+
+* Влияние на функциональность:
+* Результат:
+```
+ERROR Class member `ApiClient.deposit` overrides parent class `IAccountDataSource` in an inconsistent manner [bad-override-param-name]
+  --> src\ru\hse\client\ApiClient.py:30:9
+   |
+30 |     def deposit(self, login, session, amount):
+   |         ^^^^^^^
+  Got parameter name `amount`, expected `balance`
+ INFO 1 error
+```
+
+### 
+
+* До:
+```
+ERROR Class member `ApiClient.deposit` overrides parent class `IAccountDataSource` in an inconsistent manner [bad-override-param-name]
+  --> src\ru\hse\client\ApiClient.py:30:9
+   |
+30 |     def deposit(self, login, session, amount):
+   |         ^^^^^^^
+  Got parameter name `amount`, expected `balance`
+ INFO 1 error
+```
+
+* Причина:
+* Исправление:
+```
+diff --git a/src/ru/hse/client/ApiClient.py b/src/ru/hse/client/ApiClient.py
+index a851339..bdc41c4 100644
+--- a/src/ru/hse/client/ApiClient.py
++++ b/src/ru/hse/client/ApiClient.py
+@@ -27,8 +27,8 @@ class ApiClient(IAccountDataSource, IAuthorizationSource):
+         except Exception as e:
+             return OperationResponse(OperationResponse.UNDEFINED_ERROR, str(e))
+ 
+-    def deposit(self, login, session, amount):
+-        json_body = {"login": login, "session": session, "amount": amount}
++    def deposit(self, login: str, session: int, balance: float) -> OperationResponse:
++        json_body = {"login": login, "session": session, "amount": balance}
+         headers = {"Content-Type": "application/json"}
+         try:
+             response = requests.post(
+```
+
+* Влияние на функциональность:
+* Результат:
+```
+ INFO 0 errors
+```
+
+### 
+
+* До:
+```
+F......................................................................                                         [100%]
+====================================================== FAILURES ======================================================
+________________________________ TestServerClientSystem.test_client_register_success _________________________________
+
+self = <TestServerClientSystem.TestServerClientSystem object at 0x00000269C68C0910>
+
+    def test_client_register_success(self):
+        # arrange
+        rand_value = randint(0, 2000)
+        login = f"loginRegisterCorrect_{rand_value}"
+    
+        # act
+>       account = self.client.register(login, "somePassword")
+
+tests\ru\hse\client\TestServerClientSystem.py:76: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <ru.hse.client.Client.Client object at 0x00000269C6E0C050>, login = 'loginRegisterCorrect_200'
+password = 'somePassword'
+
+    def register(self, login, password):
+        size = len(self.account_manager.get_exceptions())
+        account = self.account_manager.register(login, password)
+        if account is None:
+            exs = self.account_manager.get_exceptions()[size:]
+            for oe in exs:
+                if oe.response.code in [
+                    OperationResponse.NULL_ARGUMENT,
+                    OperationResponse.ALREADY_INITIATED,
+                    OperationResponse.UNDEFINED_ERROR,
+                    OperationResponse.CONNECTION_ERROR,
+                ]:
+>                   raise oe
+E                   ru.hse.OperationException.OperationException: UNDEFINED ERROR[404 Client Error: Not Found for url: http://localhost:7000/register]
+
+src\ru\hse\client\Client.py:31: OperationException
+============================================== short test summary info ===============================================
+FAILED tests/ru/hse/client/TestServerClientSystem.py::TestServerClientSystem::test_client_register_success - ru.hse.OperationException.OperationException: UNDEFINED ERROR[404 Client Error: Not Found for url: http://localhos...
+1 failed, 70 passed in 8.69s      
+```
+
+* Причина:
+* Исправление:
+```
+diff --git a/tests/ru/hse/client/TestServerClientSystem.py b/tests/ru/hse/client/TestServerClientSystem.py
+index 39bcfe2..116f6b5 100644
+--- a/tests/ru/hse/client/TestServerClientSystem.py
++++ b/tests/ru/hse/client/TestServerClientSystem.py
+@@ -1,23 +1,36 @@
+ import os
+ import time
+-import socket
+ import pytest
++import requests
+ from subprocess import Popen, PIPE
+ from pathlib import Path
+ from random import randint
+ 
+ from ru.hse.client.Client import Client
+ 
++SERVER_URL = "http://localhost:7000"
+ 
+-def _wait_port(host: str, port: int, timeout_s: float = 10.0) -> None:
++
++def _wait_server_ready(base_url: str, timeout_s: float = 10.0) -> None:
++    """Wait until the server answers on its routes, not merely until the port opens.
++
++    The server starts listening before its routes are registered, so a request
++    sent right after the port opens may get 404. Any non-404 reply to the
++    probe request means the routes are in place.
++    """
++    probe = {"login": "__readiness_probe__", "password": "__probe__"}
+     deadline = time.time() + timeout_s
+     while time.time() < deadline:
+         try:
+-            with socket.create_connection((host, port), timeout=0.3):
++            response = requests.post(f"{base_url}/login", json=probe, timeout=0.5)
++            if response.status_code != 404:
+                 return
+-        except OSError:
+-            time.sleep(0.1)
+-    raise RuntimeError(f"Server did not start on {host}:{port} within {timeout_s}s")
++        except requests.RequestException:
++            pass
++        time.sleep(0.1)
++    raise RuntimeError(
++        f"Server routes were not ready at {base_url} within {timeout_s}s"
++    )
+ 
+ 
+ class TestServerClientSystem:
+@@ -41,7 +54,7 @@ class TestServerClientSystem:
+             text=True,
+         )
+ 
+-        _wait_port("127.0.0.1", 7000, timeout_s=12)
++        _wait_server_ready(SERVER_URL, timeout_s=12)
+ 
+         yield "local-server"
+ 
+```
+
+* Влияние на функциональность:
+* Результат:
+```
+.......................................................................                   [100%]
+71 passed in 8.30s
+```
+
 
 
 ---

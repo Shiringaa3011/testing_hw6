@@ -58,7 +58,9 @@ class AccountManager:
             hashed = self.get_encoded_password(password)
             if hashed is None:
                 self.register_exception(
-                    OperationException(OperationResponse(OperationResponse.NULL_ARGUMENT))
+                    OperationException(
+                        OperationResponse(OperationResponse.NULL_ARGUMENT)
+                    )
                 )
                 return None
             response = self.call_register(login, hashed)
@@ -78,7 +80,9 @@ class AccountManager:
                     case _:
                         self.register_exception(
                             OperationException(
-                                OperationResponse(OperationResponse.INCORRECT_RESPONSE, response)
+                                OperationResponse(
+                                    OperationResponse.INCORRECT_RESPONSE, response
+                                )
                             )
                         )
             return None
@@ -108,7 +112,9 @@ class AccountManager:
             hashed = self.get_encoded_password(password)
             if hashed is None:
                 self.register_exception(
-                    OperationException(OperationResponse(OperationResponse.NULL_ARGUMENT))
+                    OperationException(
+                        OperationResponse(OperationResponse.NULL_ARGUMENT)
+                    )
                 )
                 return None
             response = self.call_login(login, hashed)
@@ -129,7 +135,9 @@ class AccountManager:
                     case _:
                         self.register_exception(
                             OperationException(
-                                OperationResponse(OperationResponse.INCORRECT_RESPONSE, response)
+                                OperationResponse(
+                                    OperationResponse.INCORRECT_RESPONSE, response
+                                )
                             )
                         )
             return None
@@ -238,7 +246,9 @@ class AccountManager:
                 case _:
                     self.register_exception(
                         OperationException(
-                            OperationResponse(OperationResponse.INCORRECT_RESPONSE, response)
+                            OperationResponse(
+                                OperationResponse.INCORRECT_RESPONSE, response
+                            )
                         )
                     )
         return False
