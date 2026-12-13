@@ -1,5 +1,7 @@
-import subprocess
 import requests
+import ipaddress
+import shutil
+import subprocess  # nosec B404 - used only by ping(): fixed argument list, no shell
 
 from ru.hse.IAccountDataSource import IAccountDataSource
 from ru.hse.IAuthorizationSource import IAuthorizationSource
@@ -78,8 +80,16 @@ class ApiClient(IAccountDataSource, IAuthorizationSource):
             return OperationResponse(OperationResponse.UNDEFINED_ERROR, str(e))
 
     def ping(self, host: str, retry_count: int) -> bool:
-        proc = subprocess.Popen(f"ping -c 1 {host}", shell=True)
-        return proc.wait() == 0
+        ping_exe = shutil.which("ping")
+        if ping_exe is None:
+            return False
+        try:
+            address = str(ipaddress.ip_address(host))
+        except ValueError:
+            return False
+        # Fixed argument list, no shell; host is validated as an IP address above.
+        proc = subprocess.run([ping_exe, "-c", "1", address], check=False)  # nosec B603
+        return proc.returncode == 0
 
     def login(self, login: str, password: str) -> OperationResponse:
         data = {"login": login, "password": password}
