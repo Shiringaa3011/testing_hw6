@@ -35,7 +35,6 @@ class ApiClient(IAccountDataSource, IAuthorizationSource):
                 f"{self.connection_uri}/account/deposit",
                 json=json_body,
                 headers=headers,
-                verify=False,
             )
             response.raise_for_status()
             return OperationResponse.from_string(response.text)
