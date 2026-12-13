@@ -73,7 +73,7 @@ class AccountManager:
                     case _:
                         self.register_exception(
                             OperationException(
-                                OperationResponse.INCORRECT_RESPONSE, response
+                                OperationResponse(OperationResponse.INCORRECT_RESPONSE, response)
                             )
                         )
             return None
@@ -119,7 +119,7 @@ class AccountManager:
                     case _:
                         self.register_exception(
                             OperationException(
-                                OperationResponse.INCORRECT_RESPONSE, response
+                                OperationResponse(OperationResponse.INCORRECT_RESPONSE, response)
                             )
                         )
             return None
@@ -229,7 +229,7 @@ class AccountManager:
                 case _:
                     self.register_exception(
                         OperationException(
-                            code=OperationResponse.INCORRECT_RESPONSE, body=response
+                            OperationResponse(OperationResponse.INCORRECT_RESPONSE, response)
                         )
                     )
         return False
