@@ -10,12 +10,12 @@ class Account:
     def __init__(self, login):
         self.storage: "Optional[IAccountDataSource]" = None
         self.login = login
-        self._private_key = [None] * 256
         self.active_session = None
 
         r = random.Random(hash(login))
-        for i in range(len(self._private_key)):
-            self._private_key[i] = f"{r.getrandbits(64)} {r.random()}"
+        self._private_key: list[str] = [
+            f"{r.getrandbits(64)} {r.random()}" for _ in range(256)
+        ]
 
     def get_login(self) -> str:
         return self.login
