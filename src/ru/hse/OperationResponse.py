@@ -99,8 +99,7 @@ class OperationResponse:
     def __str__(self) -> str:
         sb = self.code_to_error_message(self.code)
         if self.body is not None:
-            sb += f"[{str(self.body)}]"
-            return sb()
+            sb += f"[{self.body}]"
         return sb
 
     @staticmethod
