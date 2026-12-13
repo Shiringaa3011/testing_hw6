@@ -5,10 +5,23 @@
 ```
 report/before      # ручной прогон анализаторов до исправлений
 report/before-ci   # CI до исправлений
-report/retort.md   # аналитичский отчёт (вы находитесь здесь)
+report/report.md   # аналитичский отчёт (вы находитесь здесь)
+report\extra       # экстра-проверки на 8-10
 ```
 
 ## Исправления
+
+### 0. Форматирование (black)
+
+* До: `report\before-ci\01-black.txt`
+* Причина: код не соответствовал стилю black (длина строк, кавычки, пустые строки, переносы). Один файл (`AccountManager.py`) black не мог обработать вообще из-за `IndentationError`, поэтому шаг был выполнен после п. 1.
+* Исправление: выполнена команда `black src tests`; изменения только форматирующие.
+* Влияние на функциональность: нет. black меняет только оформление; после запуска число пройденных тестов не изменилось (71 passed).
+* Результат:
+```
+$ black --check --diff src
+All done! ✨ 🍰 ✨
+```
 
 ### 1. IndentationError в AccountManager.py:117 (шаг: pytest, black, flake8 E999)
 
@@ -214,7 +227,7 @@ src\ru\hse\client\Client.py:11:80: E501 line too long (83 > 79 characters)
 
 ### 3. Неиспользуемые импорты
 
-* До: для тестов 3-6 вывод терминала до исправлений находится в `report\before-ci\02-flake8.txt`
+* До: для пунктов 3-6 вывод терминала до исправлений находится в `report\before-ci\02-flake8.txt`
 
 * Причина: пакеты импортированы, но не используются
 * Исправление: удаление лишних импортов
@@ -276,7 +289,6 @@ index d874159..f36bf5f 100644
 * Влияние на функциональность: нет
 
 ### 4. Отсутствие необходимых импортов
-
 
 * Причина: отсутствуют необходимые импорты
 * Исправление:
@@ -350,7 +362,7 @@ $ echo $?
 
 ### 7. Когнитивная сложность `Account.py`
 
-* До: для тестов 7-8 вывод терминала до исправлений находится в `report\before-ci\03-cognitive.txt`
+* До: для пунктов 7-8 вывод терминала до исправлений находится в `report\before-ci\03-cognitive.txt`
 
 * Причина: методы `withdraw`, `deposit` и `get_balance` класса `Account` разбирали код ответа сервера длинной цепочкой `if/elif` с вложенной проверкой `isinstance(response.body, float)` внутри веток. Каждая ветка и каждый уровень вложенности увеличивают когнитивную сложность, в сумме получилось 11, 8 и 9 при пороге 7. Замечание `CCR001` для `OperationResponse.py` (8 > 7) относится к другому файлу и будет разобрано в отдельном пункте.
 * Исправление:
@@ -495,7 +507,7 @@ $ echo $?
 
 ### 9. Тип возвращаемого значения `get_exceptions` (`bad-index`, 3 ошибки)
 
-* До: для тестов 9-17 вывод терминала до исправлений находится в `report\before-ci\04-pyrefly.txt`
+* До: для пунктов 9-17 вывод терминала до исправлений находится в `report\before-ci\04-pyrefly.txt`
 
 * Причина: метод `get_exceptions` был аннотирован как `Collection[OperationException]`, а `Client` берёт от результата срез `[size:]`. У абстрактного `Collection` нет индексации, поэтому анализатор считает срез недопустимым, хотя фактически метод возвращает `list`.
 * Исправление:
@@ -527,7 +539,7 @@ index 7c2794d..09ead73 100644
 
 
 
-### 10. 10. Неверные вызовы конструктора `OperationException` (`bad-argument-count`, `missing-argument`, `unexpected-keyword`, 4 ошибки)
+### 10. Неверные вызовы конструктора `OperationException` (`bad-argument-count`, `missing-argument`, `unexpected-keyword`, 4 ошибки)
 
 * Причина: конструктор `OperationException.__init__(self, resp)` принимает один аргумент, ответ `OperationResponse`. Три места передавали ему код и тело отдельными аргументами (`OperationException(code, response)`, `OperationException(code=..., body=...)`), как будто это сам `OperationResponse`. Это реальный дефект: ветка `case _` при выполнении падала бы с `TypeError`.
 * Исправление:
@@ -965,6 +977,19 @@ index 0000000..a1709a2
 +_.ALREADY_INITIATED_RESPONSE
 +_.NULL_ARGUMENT_EXCEPTION
 \ No newline at end of file
+diff --git a/.github/workflows/static-analysis.yml b/.github/workflows/static-analysis.yml
+index 4b7c31d..cdd25e6 100644
+--- a/.github/workflows/static-analysis.yml
++++ b/.github/workflows/static-analysis.yml
+@@ -52,7 +52,7 @@ jobs:
+       - name: 5. vulture
+         id: vulture
+         if: always()
+-        run: vulture src 2>&1 | tee report/05-vulture.txt
++        run: vulture src vulture_whitelist.py 2>&1 | tee report/05-vulture.txt
+ 
+       - name: 6. bandit
+         id: bandit
 ```
 
 * Влияние на функциональность: нет. Удалённые элементы нигде не используются; белый список на выполнение программы не влияет. Команда шага vulture в `run_checks.sh` и в `.github/workflows/static-analysis.yml` изменена на `vulture src vulture_whitelist.py`.
@@ -978,135 +1003,358 @@ $ echo $?
 
 
 
-### 20.
-
-* До: для тестов 20-25 вывод терминала до исправлений находится в `report\before-ci\06-bandit.txt`
-
-* Причина:
-* Исправление:
-```
-
-```
-
-* Влияние на функциональность:
-* Результат:
-```
-
-```
-
 ### 20. bandit B501: отключена проверка сертификата (`verify=False`)
 
-* До:
-```
-
-```
+* До: для пунктов 20-25 вывод терминала до исправлений находится в `report\before-ci\06-bandit.txt`
 
 * Причина: вызов `requests.post(..., verify=False)` в `ApiClient.deposit` отключает проверку TLS-сертификата сервера, что допускает перехват трафика (MITM). Уровень High. Параметр оставлен в одном из шести запросов и не нужен: сервер доступен по `http://localhost`, где TLS не используется.
-* Исправление: в методе `ApiClient.deposit` удалить аргумент `verify=False` из вызова `requests.post`. Остальные аргументы не менять.
-```
 
+* Исправление:
+```
+diff --git a/src/ru/hse/client/ApiClient.py b/src/ru/hse/client/ApiClient.py
+index efe6684..5565ff2 100644
+--- a/src/ru/hse/client/ApiClient.py
++++ b/src/ru/hse/client/ApiClient.py
+@@ -35,7 +35,6 @@ class ApiClient(IAccountDataSource, IAuthorizationSource):
+                 f"{self.connection_uri}/account/deposit",
+                 json=json_body,
+                 headers=headers,
+-                verify=False,
+             )
+             response.raise_for_status()
+             return OperationResponse.from_string(response.text)
 ```
 
 * Влияние на функциональность: нет. По протоколу `http` параметр ни на что не влиял; при переходе на `https` проверка сертификата теперь работает как у остальных запросов клиента.
-* Результат:
-```
-
-```
 
 ### 21. bandit B113: запросы без таймаута (6 мест)
 
-* До:
-```
-
-```
-
 * Причина: `requests.post` без параметра `timeout` может ждать ответа бесконечно, поэтому зависший сервер заблокирует клиент (риск отказа в обслуживании, CWE-400). Замечания по методам `withdraw`, `deposit`, `get_balance`, `register`, `login`, `logout` класса `ApiClient`. Уровень Medium.
-* Исправление: в `ApiClient.py` объявить на уровне модуля константу `REQUEST_TIMEOUT_S = 10.0` и добавить `timeout=REQUEST_TIMEOUT_S` во все шесть вызовов `requests.post`. Обработку ошибок не менять.
+* Исправление:
 ```
-
+diff --git a/src/ru/hse/client/ApiClient.py b/src/ru/hse/client/ApiClient.py
+index 5565ff2..b3e982f 100644
+--- a/src/ru/hse/client/ApiClient.py
++++ b/src/ru/hse/client/ApiClient.py
+@@ -5,6 +5,7 @@ from ru.hse.IAccountDataSource import IAccountDataSource
+ from ru.hse.IAuthorizationSource import IAuthorizationSource
+ from ru.hse.OperationResponse import OperationResponse
+ 
++REQUEST_TIMEOUT_S = 10.0
+ 
+ class ApiClient(IAccountDataSource, IAuthorizationSource):
+     def __init__(self, url):
+@@ -19,6 +20,7 @@ class ApiClient(IAccountDataSource, IAuthorizationSource):
+                 f"{self.connection_uri}/account/withdraw",
+                 json=json_body,
+                 headers=headers,
++                timeout=REQUEST_TIMEOUT_S
+             )
+             response.raise_for_status()
+             return OperationResponse.from_string(response.text)
+@@ -35,6 +37,7 @@ class ApiClient(IAccountDataSource, IAuthorizationSource):
+                 f"{self.connection_uri}/account/deposit",
+                 json=json_body,
+                 headers=headers,
++                timeout=REQUEST_TIMEOUT_S
+             )
+             response.raise_for_status()
+             return OperationResponse.from_string(response.text)
+@@ -51,6 +54,7 @@ class ApiClient(IAccountDataSource, IAuthorizationSource):
+                 f"{self.connection_uri}/account/balance",
+                 json=json_body,
+                 headers=headers,
++                timeout=REQUEST_TIMEOUT_S
+             )
+             response.raise_for_status()
+             return OperationResponse.from_string(response.text)
+@@ -64,7 +68,7 @@ class ApiClient(IAccountDataSource, IAuthorizationSource):
+         headers = {"Content-Type": "application/json"}
+         try:
+             response = requests.post(
+-                f"{self.connection_uri}/register", json=data, headers=headers
++                f"{self.connection_uri}/register", json=data, headers=headers, timeout=REQUEST_T
+IMEOUT_S
+             )
+             response.raise_for_status()
+             return OperationResponse.from_string(response.text)
+@@ -83,7 +87,7 @@ class ApiClient(IAccountDataSource, IAuthorizationSource):
+ 
+         try:
+             response = requests.post(
+-                f"{self.connection_uri}/login", json=data, headers=headers
++                f"{self.connection_uri}/login", json=data, headers=headers, timeout=REQUEST_TIME
+OUT_S
+             )
+ 
+             response.raise_for_status()
+@@ -98,7 +102,7 @@ class ApiClient(IAccountDataSource, IAuthorizationSource):
+         headers = {"Content-Type": "application/json"}
+         try:
+             response = requests.post(
+-                f"{self.connection_uri}/account/logout", json=json_body, headers=headers
++                f"{self.connection_uri}/account/logout", json=json_body, headers=headers, timeou
+t=REQUEST_TIMEOUT_S
+             )
+ 
+             response.raise_for_status()
 ```
 
 * Влияние на функциональность: если сервер не отвечает дольше 10 секунд, запрос прерывается исключением `requests.Timeout`. Оно перехватывается существующим `except Exception` и превращается в `UNDEFINED_ERROR`, как и остальные сбои. При нормальной работе поведение не меняется: сервер отвечает за доли секунды.
-* Результат:
-```
 
-```
 
 ### 22. bandit B602: `shell=True` в `ApiClient.ping` и сопутствующие B603, B404
 
-* До:
-```
-
-```
-
 * Причина: команда `ping` формировалась строкой с подстановкой `host` и запускалась через `shell=True`, то есть произвольное значение `host` могло внедрить команды оболочки (CWE-78). Уровень High. После перехода на список аргументов bandit выдаёт ещё два сопутствующих замечания Low: `B603` (вызов subprocess без shell) и `B404` (импорт subprocess).
-* Исправление: в `ApiClient.ping` не использовать shell. Найти исполняемый файл через `shutil.which("ping")` (если не найден, вернуть `False`), проверить `host` через `ipaddress.ip_address(host)` (при `ValueError` вернуть `False`), запустить `subprocess.run([ping_exe, "-c", "1", address], check=False)` и вернуть `proc.returncode == 0`. Добавить импорты `ipaddress` и `shutil`. На строку вызова поставить `# nosec B603` с обоснованием (фиксированный список аргументов, адрес проверен), на строку `import subprocess` поставить `# nosec B404` с обоснованием (модуль нужен только `ping`).
+* Исправление:
 ```
-
+diff --git a/src/ru/hse/client/ApiClient.py b/src/ru/hse/client/ApiClient.py
+index b3e982f..08986cd 100644
+--- a/src/ru/hse/client/ApiClient.py
++++ b/src/ru/hse/client/ApiClient.py
+@@ -1,5 +1,7 @@
+-import subprocess
+ import requests
++import ipaddress
++import shutil
++import subprocess  # nosec B404 - used only by ping(): fixed argument list, no shell
+ 
+ from ru.hse.IAccountDataSource import IAccountDataSource
+ from ru.hse.IAuthorizationSource import IAuthorizationSource
+@@ -78,8 +80,16 @@ class ApiClient(IAccountDataSource, IAuthorizationSource):
+             return OperationResponse(OperationResponse.UNDEFINED_ERROR, str(e))
+ 
+     def ping(self, host: str, retry_count: int) -> bool:
+-        proc = subprocess.Popen(f"ping -c 1 {host}", shell=True)
+-        return proc.wait() == 0
++        ping_exe = shutil.which("ping")
++        if ping_exe is None:
++            return False
++        try:
++            address = str(ipaddress.ip_address(host))
++        except ValueError:
++            return False
++        # Fixed argument list, no shell; host is validated as an IP address above.
++        proc = subprocess.run([ping_exe, "-c", "1", address], check=False)  # nosec B603
++        return proc.returncode == 0
+ 
+     def login(self, login: str, password: str) -> OperationResponse:
+         data = {"login": login, "password": password}
 ```
 
 * Влияние на функциональность: метод `ping` теперь принимает только IP-адреса, а не имена хостов (иначе пришлось бы пропускать произвольные строки в команду). Метод не используется внутри проекта и тестами, он реализует абстрактный метод интерфейса. Подавления `B603` и `B404` обоснованы в таблице исключений ниже.
-* Результат:
-```
 
-```
 
 ### 23. bandit B101: `assert` в `AccountManager` (3 места)
 
-* До:
-```
-
-```
-
 * Причина: `assert self.server_auth_data is not None` в методах `call_register`, `call_login`, `call_logout` используется как проверка логики. При запуске Python с флагом `-O` такие проверки удаляются, и код дальше работал бы без защиты. Уровень Low.
-* Исправление: в каждом из трёх методов заменить `assert` на явную проверку: сохранить `auth_source = self.server_auth_data`, при `auth_source is None` вернуть `OperationResponse(code=OperationResponse.UNDEFINED_ERROR)`, дальше обращаться к `auth_source` вместо `self.server_auth_data`. После правки проверить когнитивную сложность методов (`flake8 --select=CCR001 --max-cognitive-complexity=7`), каждая проверка добавляет единицу.
+* Исправление:
 ```
-
+diff --git a/src/ru/hse/client/AccountManager.py b/src/ru/hse/client/AccountManager.py
+index 5b8ab43..8a6719f 100644
+--- a/src/ru/hse/client/AccountManager.py
++++ b/src/ru/hse/client/AccountManager.py
+@@ -143,7 +143,9 @@ class AccountManager:
+             return None
+ 
+     def call_register(self, login: str, password: str) -> OperationResponse:
+-        assert self.server_auth_data is not None
++        auth_source = self.server_auth_data
++        if auth_source is None:
++            return OperationResponse(code=OperationResponse.UNDEFINED_ERROR)
+         response = self.server_auth_data.register(login, password)
+         if response.code == OperationResponse.SUCCEED:
+             answer = response.body
+@@ -169,7 +171,9 @@ class AccountManager:
+         )
+ 
+     def call_login(self, login: str, password: str) -> OperationResponse:
+-        assert self.server_auth_data is not None
++        auth_source = self.server_auth_data
++        if auth_source is None:
++            return OperationResponse(code=OperationResponse.UNDEFINED_ERROR)
+         response = self.server_auth_data.login(login, password)
+         if response.code == OperationResponse.SUCCEED:
+             answer = response.body
+@@ -196,7 +200,9 @@ class AccountManager:
+         )
+ 
+     def call_logout(self, account: Account) -> OperationResponse:
+-        assert self.server_auth_data is not None
++        auth_source = self.server_auth_data
++        if auth_source is None:
++            return OperationResponse(code=OperationResponse.UNDEFINED_ERROR)
+         session = account.get_active_session()
+         if not session:
+             return OperationResponse(code=OperationResponse.NOT_LOGGED)
 ```
 
 * Влияние на функциональность: в штатной работе поведение то же, поскольку источник авторизации задаётся при создании менеджера. Для невозможного на практике состояния (источник не задан) вместо `AssertionError` возвращается ответ `UNDEFINED_ERROR`, как это принято в остальном коде. Типизатор по-прежнему видит сужение до `IAuthorizationSource`.
-* Результат:
-```
 
-```
 
 ### 24. bandit B107: «пароль по умолчанию» в `get_encoded_password`
 
-* До:
-```
-
-```
 
 * Причина: bandit реагирует на значение по умолчанию `password: str = ""` у параметра с именем `password`. Пустая строка здесь означает «пароль не задан», а не зашитый пароль, то есть срабатывание ложное по смыслу, но его можно убрать без `nosec`. Уровень Low.
-* Исправление: в `AccountManager.get_encoded_password` убрать значение по умолчанию (`password: str`), тело метода не менять. Перед правкой проверить поиском (`grep -rn "get_encoded_password()" src tests`), что метод нигде не вызывается без аргумента.
+* Исправление:
 ```
-
+diff --git a/src/ru/hse/client/AccountManager.py b/src/ru/hse/client/AccountManager.py
+index 8a6719f..6366409 100644
+--- a/src/ru/hse/client/AccountManager.py
++++ b/src/ru/hse/client/AccountManager.py
+@@ -21,7 +21,7 @@ class AccountManager:
+         self.init(serv, server_accounts_data)
+ 
+     @staticmethod
+-    def get_encoded_password(password: str = "") -> Optional[str]:
++    def get_encoded_password(password: str) -> Optional[str]:
+         return f"encoded_{password}" if password else None
+ 
+     def init(self, auth_source: IAuthorizationSource, data_source: IAccountDataSource):
 ```
 
 * Влияние на функциональность: нет. Все вызовы в проекте и тестах передают пароль явно; для пустой строки метод по-прежнему возвращает `None`. Единственное отличие: вызов совсем без аргумента теперь невозможен.
-* Результат:
-```
 
-```
 
 ### 25. bandit B403: импорт `pickle` в `OperationResponse`
 
-* До:
-```
-
-```
-
 * Причина: bandit предупреждает об импорте `pickle` как о потенциальном источнике уязвимости десериализации недоверенных данных (CWE-502). Уровень Low.
-* Исправление: код не менять. На строку `import pickle` в `OperationResponse.py` поставить `# nosec B403` с комментарием, что модуль используется только для сериализации собственных объектов (`pickle.dumps`), а разбор входящих ответов выполняет `javaobj`, `pickle.loads` в проекте нет.
+* Исправление:
 ```
-
+diff --git a/src/ru/hse/OperationResponse.py b/src/ru/hse/OperationResponse.py
+index 16f266f..e0238da 100644
+--- a/src/ru/hse/OperationResponse.py
++++ b/src/ru/hse/OperationResponse.py
+@@ -1,5 +1,5 @@
+ import base64
+-import pickle
++import pickle # nosec B403 - dumps() of own objects only, no loads()
+ from typing import Any
+ 
+ from javaobj import load
 ```
 
 * Влияние на функциональность: нет, меняется только комментарий. Это документированное исключение, перечисленное в таблице ниже.
+
 * Результат:
 ```
+[main]  INFO    profile include tests: None
+[main]  INFO    profile exclude tests: None
+[main]  INFO    cli include tests: None
+[main]  INFO    cli exclude tests: None
+[main]  INFO    running on Python 3.14.0
+[manager]       WARNING Test in comment: dumps is not a test name or id, ignoring
+[manager]       WARNING Test in comment: of is not a test name or id, ignoring
+[manager]       WARNING Test in comment: own is not a test name or id, ignoring
+[manager]       WARNING Test in comment: objects is not a test name or id, ignoring
+[manager]       WARNING Test in comment: only is not a test name or id, ignoring
+[manager]       WARNING Test in comment: no is not a test name or id, ignoring
+[manager]       WARNING Test in comment: loads is not a test name or id, ignoring
+[manager]       WARNING Test in comment: used is not a test name or id, ignoring
+[manager]       WARNING Test in comment: only is not a test name or id, ignoring
+[manager]       WARNING Test in comment: by is not a test name or id, ignoring
+[manager]       WARNING Test in comment: ping is not a test name or id, ignoring
+[manager]       WARNING Test in comment: fixed is not a test name or id, ignoring
+[manager]       WARNING Test in comment: argument is not a test name or id, ignoring
+[manager]       WARNING Test in comment: list is not a test name or id, ignoring
+[manager]       WARNING Test in comment: no is not a test name or id, ignoring
+[manager]       WARNING Test in comment: shell is not a test name or id, ignoring
+Run started:2026-12-13 18:27:22.203886+00:00
 
+Test results:
+        No issues identified.
+
+Code scanned:
+        Total lines of code: 692
+        Total lines skipped (#nosec): 0
+
+Run metrics:
+        Total issues (by severity):
+                Undefined: 0
+                Low: 0
+                Medium: 0
+                High: 0
+        Total issues (by confidence):
+                Undefined: 0
+                Low: 0
+                Medium: 0
+                High: 0
+Files skipped (0):
 ```
+
+### 26. Исправление исправлений (`pyrefly`)
+
+* До:
+```
+ERROR Object of class `NoneType` has no attribute `register` [missing-attribute]
+   --> src\ru\hse\client\AccountManager.py:149:20
+    |
+149 |         response = self.server_auth_data.register(login, password)
+    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ERROR Object of class `NoneType` has no attribute `login` [missing-attribute]
+   --> src\ru\hse\client\AccountManager.py:177:20
+    |
+177 |         response = self.server_auth_data.login(login, password)
+    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ERROR Object of class `NoneType` has no attribute `logout` [missing-attribute]
+   --> src\ru\hse\client\AccountManager.py:209:20
+    |
+209 |         response = self.server_auth_data.logout(account.get_login(), session)
+    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ INFO 3 errors
+```
+
+* Причина: в п. 23 проверка `if auth_source is None` была добавлена, но дальше вызовы остались через `self.server_auth_data`. Проверка сужает тип только локальной переменной, а не атрибута, поэтому после удаления `assert` pyrefly снова считал атрибут возможным `None`.
+* Исправления:
+```
+diff --git a/src/ru/hse/client/AccountManager.py b/src/ru/hse/client/AccountManager.py
+index 6366409..440bb01 100644
+--- a/src/ru/hse/client/AccountManager.py
++++ b/src/ru/hse/client/AccountManager.py
+@@ -146,7 +146,7 @@ class AccountManager:
+         auth_source = self.server_auth_data
+         if auth_source is None:
+             return OperationResponse(code=OperationResponse.UNDEFINED_ERROR)
+-        response = self.server_auth_data.register(login, password)
++        response = auth_source.register(login, password)
+         if response.code == OperationResponse.SUCCEED:
+             answer = response.body
+             if answer and isinstance(answer, int):  # Assuming int instead of Long
+@@ -174,7 +174,7 @@ class AccountManager:
+         auth_source = self.server_auth_data
+         if auth_source is None:
+             return OperationResponse(code=OperationResponse.UNDEFINED_ERROR)
+-        response = self.server_auth_data.login(login, password)
++        response = auth_source.login(login, password)
+         if response.code == OperationResponse.SUCCEED:
+             answer = response.body
+             if isinstance(answer, int):
+@@ -206,7 +206,7 @@ class AccountManager:
+         session = account.get_active_session()
+         if not session:
+             return OperationResponse(code=OperationResponse.NOT_LOGGED)
+-        response = self.server_auth_data.logout(account.get_login(), session)
++        response = auth_source.logout(account.get_login(), session)
+         match response.code:
+             case (
+                 OperationResponse.SUCCEED
+```
+
+* Влияние на функциональность: нет. Вызываются те же методы источника авторизации, но через уже проверенную локальную переменную.
+* Результат:
+```
+INFO 0 errors
+```
+
+
+### 27. Исправление CI: ложный зелёный запуск
+
+* До: первый запуск workflow завершился зелёным, хотя анализаторы на тот момент находили ошибки (`report\before` показывает ненулевые коды у всех 7 шагов).
+* Причина: шаги выполняли `анализатор 2>&1 | tee файл`. По умолчанию GitHub запускает `run` под `bash -e` без `pipefail`, поэтому код возврата конвейера определялся командой `tee` (всегда 0), и упавший анализатор не краснил шаг. Фактически это были «зелёные заглушки», запрещённые заданием.
+* Исправление: в job добавлено `defaults: run: shell: bash` (явный `bash` запускается с `-eo pipefail`). Дополнительно обновлены версии экшенов (предупреждения о Node.js 20 и устаревшем `setup-java@v4`). Шаги по-прежнему выполняются независимо (`if: always()`), чтобы отчёт содержал результат каждого анализатора, но упавший шаг красит весь запуск.
+* Влияние на функциональность: нет, меняется только workflow.
+* Результат: повторный запуск стал красным с теми же ошибками, что и локально (`report\before-ci`); итоговый запуск после исправлений зелёный (`report\after`).
+
 
 ### Таблица исключений (`nosec`), для раздела «Правила работы с ошибками»
 
@@ -1115,6 +1363,7 @@ $ echo $?
 | B403 | `OperationResponse.py`, `import pickle` | Только `pickle.dumps` для собственных данных; `pickle.loads` для внешних данных не вызывается, ответы читает `javaobj`. |
 | B404 | `ApiClient.py`, `import subprocess` | Модуль нужен только методу `ping`, который запускает команду без shell, с фиксированным списком аргументов. |
 | B603 | `ApiClient.ping`, вызов `subprocess.run` | Аргументы фиксированы, адрес проверен через `ipaddress`, путь к программе получен через `shutil.which`. |
+
 
 
 ### Дополнительный анализ `tests/` инструментом vulture
@@ -1159,21 +1408,3 @@ encoded_password = AccountManager.get_encoded_password(correct_password)
 ---
 
 
-### 
-
-* До:
-```
-
-```
-
-* Причина:
-* Исправление:
-```
-
-```
-
-* Влияние на функциональность:
-* Результат:
-```
-
-```

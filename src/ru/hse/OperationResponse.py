@@ -1,5 +1,5 @@
 import base64
-import pickle # nosec B403 - dumps() of own objects only, no loads()
+import pickle  # nosec B403 - dumps() of own objects only, no loads()
 from typing import Any
 
 from javaobj import load
